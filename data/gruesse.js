@@ -7,6 +7,7 @@
 window.DATA = window.DATA || {};
 
 DATA.gruesse = {
+  aktiv: false,          // true = Grußkarte im Abspann anzeigen
   absender: 'Felix',
 
   // Allgemeiner Gruß (falls für eine Figur nichts eingetragen ist)

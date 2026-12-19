@@ -463,7 +463,7 @@ const UI = (() => {
   // ---------------- Ende: Sieg + Post-Game-Lobby ----------------
   // Abspann: erst die persönliche Grußkarte, dann die Post-Game-Lobby
   let endeSeite = 'lobby';
-  function endeStart() { endeSeite = 'gruss'; }
+  function endeStart() { endeSeite = (DATA.gruesse && DATA.gruesse.aktiv) ? 'gruss' : 'lobby'; }
   function endeUpdate() {
     if (!Input.pressed('act')) return;
     if (endeSeite === 'gruss') { endeSeite = 'lobby'; Sound.sfx('klick'); return; }
