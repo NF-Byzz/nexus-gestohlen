@@ -1,0 +1,144 @@
+// =====================================================================
+//  SOUND – 8-Bit-Musik und Effekte, komplett per WebAudio erzeugt
+//  (keine Audiodateien). Taste M = Ton an/aus.
+// =====================================================================
+const Sound = (() => {
+  let ctx = null, master = null, musikBus = null, sfxBus = null;
+  let an = true;
+  try { an = localStorage.getItem('nexusGestohlen_ton') !== 'aus'; } catch (e) { /* egal */ }
+
+  // Browser erlauben Ton erst nach einer Eingabe
+  function entsperren() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = an ? 1 : 0; master.connect(ctx.destination);
+      musikBus = ctx.createGain(); musikBus.gain.value = 0.9; musikBus.connect(master);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
+      setInterval(planen, 25);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  }
+  ['keydown', 'pointerdown', 'touchstart'].forEach(ev => window.addEventListener(ev, entsperren, { passive: true }));
+
+  function umschalten() {
+    an = !an;
+    try { localStorage.setItem('nexusGestohlen_ton', an ? 'an' : 'aus'); } catch (e) { /* egal */ }
+    if (master) master.gain.setTargetAtTime(an ? 1 : 0, ctx.currentTime, 0.02);
+    return an;
+  }
+
+  // ---------- Noten ----------
+  const HALBTON = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function frequenz(name) {
+    const m = /^([A-G])([#b]?)(-?\d)$/.exec(name);
+    if (!m) return 0;
+    let n = HALBTON[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (parseInt(m[3], 10) + 1) * 12;
+    return 440 * Math.pow(2, (n - 69) / 12);
+  }
+  function parse(text) {
+    return text.trim().split(/\s+/).map(tok => {
+      const [n, d] = tok.split(':');
+      return { f: n === '-' ? 0 : frequenz(n), d: parseFloat(d || '1') };
+    });
+  }
+
+  function ton(f, start, dauer, welle, vol, bus) {
+    if (!ctx || !f) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = welle; o.frequency.value = f;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start + 0.01);
+    g.gain.setValueAtTime(vol, start + Math.max(0.02, dauer * 0.7));
+    g.gain.linearRampToValueAtTime(0, start + dauer);
+    o.connect(g); g.connect(bus);
+    o.start(start); o.stop(start + dauer + 0.02);
+  }
+
+  // ---------- Musik-Sequencer ----------
+  let aktuell = null, spuren = [], cache = {};
+  function musik(name) {
+    if (name === aktuell) return;
+    aktuell = name;
+    spuren = [];
+    const def = DATA.musik[name];
+    if (!def || !ctx) return;
+    if (!cache[name]) cache[name] = def.stimmen.map(s => parse(s.noten));
+    const schlag = 60 / def.bpm;
+    const start = ctx.currentTime + 0.1;
+    spuren = def.stimmen.map((s, i) => ({ noten: cache[name][i], idx: 0, zeit: start, schlag, welle: s.welle, vol: s.lautstaerke }));
+  }
+  function planen() {
+    if (!ctx) return;
+    // Musik nachholen, falls sie vor dem Entsperren gewählt wurde
+    if (aktuell && !spuren.length && DATA.musik[aktuell]) { const n = aktuell; aktuell = null; musik(n); }
+    const bis = ctx.currentTime + 0.15;
+    for (const sp of spuren) {
+      if (sp.zeit < ctx.currentTime - 0.2) sp.zeit = ctx.currentTime + 0.05;   // nach Tab-Pause nicht nachholen
+      while (sp.zeit < bis) {
+        const n = sp.noten[sp.idx];
+        const dauer = n.d * sp.schlag;
+        ton(n.f, sp.zeit, dauer * 0.92, sp.welle, sp.vol, musikBus);
+        sp.zeit += dauer;
+        sp.idx = (sp.idx + 1) % sp.noten.length;
+      }
+    }
+  }
+
+  // ---------- Effekte ----------
+  function gleiten(f1, f2, dauer, welle, vol) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = welle;
+    o.frequency.setValueAtTime(f1, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dauer);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dauer);
+    o.connect(g); g.connect(sfxBus);
+    o.start(t); o.stop(t + dauer + 0.02);
+  }
+  function rauschen(dauer, vol) {
+    if (!ctx) return;
+    const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * dauer);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf; g.gain.value = vol;
+    src.connect(g); g.connect(sfxBus); src.start(t);
+  }
+  function folge(noten, abstand, welle, vol) {
+    if (!ctx) return;
+    noten.forEach((n, i) => ton(frequenz(n), ctx.currentTime + i * abstand, abstand * 1.1, welle, vol, sfxBus));
+  }
+
+  const EFFEKTE = {
+    sprung: () => gleiten(260, 620, 0.12, 'square', 0.07),
+    klick: () => gleiten(900, 900, 0.04, 'square', 0.04),
+    item: () => folge(['E6', 'B6'], 0.07, 'square', 0.06),
+    quest: () => folge(['C5', 'E5', 'G5', 'C6'], 0.08, 'square', 0.06),
+    fertig: () => folge(['G5', 'C6', 'E6', 'G6', 'C7'], 0.07, 'square', 0.06),
+    aua: () => { gleiten(400, 90, 0.25, 'sawtooth', 0.09); rauschen(0.15, 0.08); },
+    tod: () => folge(['G4', 'E4', 'C4', 'G3'], 0.12, 'triangle', 0.12),
+    smite: () => { gleiten(1400, 120, 0.3, 'sawtooth', 0.1); rauschen(0.25, 0.12); },
+    daneben: () => folge(['E4', 'Eb4'], 0.12, 'square', 0.06),
+    faehigkeit: () => gleiten(300, 900, 0.18, 'triangle', 0.08),
+    tor: () => folge(['C4', 'G4', 'C5'], 0.1, 'triangle', 0.1),
+    rumms: () => { gleiten(160, 40, 0.3, 'sine', 0.2); rauschen(0.2, 0.08); },
+  };
+  function sfx(name) { if (ctx && EFFEKTE[name]) EFFEKTE[name](); }
+
+  // Dialog-Gebrabbel: kurzer Piep pro Buchstabe, Tonhöhe je Sprecher
+  let letzterPiep = 0;
+  function piep(sprecher) {
+    if (!ctx) return;
+    const st = DATA.stimmen || {};
+    const f = st[sprecher] != null ? st[sprecher] : st.default;
+    if (!f || ctx.currentTime - letzterPiep < 0.045) return;
+    letzterPiep = ctx.currentTime;
+    ton(f * (0.92 + Math.random() * 0.16), ctx.currentTime, 0.035, 'square', 0.025, sfxBus);
+  }
+
+  return { musik, sfx, piep, umschalten, get an() { return an; } };
+})();

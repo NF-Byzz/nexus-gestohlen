@@ -75,10 +75,12 @@ const Dialog = {
   update(dt) {
     const c = this.cur;
     if (!c) return;
+    const vorher = Math.floor(c.n);
     c.n = Math.min(c.text.length, c.n + dt * 60);
+    if (Math.floor(c.n) > vorher && c.text[vorher] && c.text[vorher] !== ' ') Sound.piep(c.s === 'player' ? Spiel.figur : c.s);
     if (c.wahl && c.n >= c.text.length) {
-      if (Input.menuHoch()) c.sel = (c.sel + c.wahl.length - 1) % c.wahl.length;
-      if (Input.menuRunter()) c.sel = (c.sel + 1) % c.wahl.length;
+      if (Input.menuHoch()) { c.sel = (c.sel + c.wahl.length - 1) % c.wahl.length; Sound.sfx('klick'); }
+      if (Input.menuRunter()) { c.sel = (c.sel + 1) % c.wahl.length; Sound.sfx('klick'); }
     }
     if (Input.pressed('act') || Input.pressed('jump') && !c.wahl) this.bestaetigen();
   },
@@ -211,7 +213,7 @@ const UI = (() => {
       M.fillStyle = 'rgba(255,255,255,.2)'; M.fillRect(X(330), Y(13), 48 * S, 2 * S);
       M.fillStyle = GOLD; M.fillRect(X(330), Y(13), 48 * S * (1 - s.cd / s.cdMax), 2 * S);
     }
-    text('I Inventar · J Quests · Esc Menü', 378, 199, 5, 'rgba(255,255,255,.45)', 'right', false);
+    text('I Inventar · J Quests · M Ton · Esc Menü', 378, 199, 5, 'rgba(255,255,255,.45)', 'right', false);
 
     // Labels über Objekten (z. B. SHOP)
     for (const e of Welt.objekte) {
@@ -385,7 +387,7 @@ const UI = (() => {
       const a = i === titelSel;
       text((a ? '▸ ' : '') + o + (a ? ' ◂' : ''), 192, 104 + i * 14, 8, a ? GOLD : '#d8d0f0', 'center');
     });
-    text('E / Enter: Start', 192, 140, 5.5, 'rgba(255,255,255,.6)', 'center');
+    text('E / Enter: Start  ·  M: Ton ' + (Sound.an ? 'aus' : 'an'), 192, 140, 5.5, 'rgba(255,255,255,.6)', 'center');
     text(DATA.texte.tipps[tippIdx], 192, 160, 6, '#b8e0ff', 'center');
     text(DATA.texte.hinweis, 192, 198, 4.8, 'rgba(255,255,255,.4)', 'center', false);
   }
@@ -459,10 +461,45 @@ const UI = (() => {
   }
 
   // ---------------- Ende: Sieg + Post-Game-Lobby ----------------
+  // Abspann: erst die persönliche Grußkarte, dann die Post-Game-Lobby
+  let endeSeite = 'lobby';
+  function endeStart() { endeSeite = 'gruss'; }
   function endeUpdate() {
-    if (Input.pressed('act')) { Spiel.szene = 'titel'; titelSel = 0; }
+    if (!Input.pressed('act')) return;
+    if (endeSeite === 'gruss') { endeSeite = 'lobby'; Sound.sfx('klick'); return; }
+    Spiel.szene = 'titel'; titelSel = 0;
+  }
+  function malGruss() {
+    const t = performance.now() / 1000;
+    const G = DATA.gruesse || {}, f = Spiel.figurDef();
+    const txt = (G[Spiel.figur] || '').trim() || G.alle || '';
+    M.fillStyle = 'rgba(8,4,16,.82)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
+    // Karte
+    panel(46, 18, 292, 172, GOLD, 'rgba(60,14,24,.96)');
+    panel(50, 22, 284, 164, '#f4e6c8', 'rgba(60,14,24,0)');
+    // Deko: Sterne und Tannen-Symbole am Rand
+    for (let i = 0; i < 12; i++) {
+      const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i));
+      M.globalAlpha = a;
+      text(i % 3 ? '✦' : '❄', 58 + i * 24, 27, 6, i % 2 ? GOLD : '#ffffff', 'center', false);
+      text(i % 3 ? '❄' : '✦', 58 + i * 24, 175, 6, i % 2 ? '#ffffff' : GOLD, 'center', false);
+      M.globalAlpha = 1;
+    }
+    text('Frohe Weihnachten, ' + f.name + '!', 192, 38 + Math.sin(t * 2), 12, GOLD, 'center');
+    let yy = 62;
+    umbrechen(txt, 230, 7).forEach(z => { text(z, 192, yy, 7, '#fff4e0', 'center'); yy += 10; });
+    text('– ' + (G.absender || ''), 300, Math.max(yy + 6, 140), 8, GOLD, 'right');
+    // Figur + Absender hüpfen links und rechts
+    const hops = [[Spiel.figur, f, 60], ['felix', DATA.npcs.felix, 306]];
+    hops.forEach(([id, d, x], i) => {
+      const fr = Sprites.figur(id, d);
+      const img = (Math.floor(t * 4 + i) % 2 ? fr.lauf1 : fr.lauf2).r;
+      bild(img, 0, 0, img.width, img.height, x, 140 - Math.abs(Math.sin(t * 4 + i * 1.5)) * 6, 18, 26);
+    });
+    text('E: weiter zur Post-Game-Lobby', 192, 196, 5.5, 'rgba(255,255,255,.6)', 'center');
   }
   function malEnde() {
+    if (endeSeite === 'gruss') return malGruss();
     const t = performance.now() / 1000;
     M.fillStyle = 'rgba(10,6,20,.72)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
     text('SIEG!  FROHE WEIHNACHTEN!', 192, 6 + Math.sin(t * 2) * 1.5, 15, GOLD, 'center');
@@ -529,7 +566,7 @@ const UI = (() => {
 
   return {
     setze, mal, update, blase, hatBlase, toast, zeigeGebiet, wackeln, wackelOffset,
-    oeffne, overlayUpdate, titelUpdate, auswahlUpdate, endeUpdate,
+    oeffne, overlayUpdate, titelUpdate, auswahlUpdate, endeUpdate, endeStart,
     get overlay() { return overlay; },
   };
 })();

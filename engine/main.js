@@ -84,6 +84,7 @@ const Spiel = {
   gib(id) {
     if (this.hat(id)) return;
     this.inv.push(id);
+    Sound.sfx('item');
     UI.toast('Erhalten: ' + ((DATA.items[id] || {}).name || id), '#ffd24a');
   },
   nimm(id) {
@@ -99,9 +100,11 @@ const Spiel = {
       this.quests[id] = { schritt: n, fertig: false };
       this.questReihenfolge.push(id);
       UI.toast('Neue Quest: ' + q.titel, '#ffd24a');
+      Sound.sfx('quest');
     } else if (this.quests[id].schritt !== n) {
       this.quests[id].schritt = n;
       UI.toast('Quest aktualisiert: ' + q.titel);
+      Sound.sfx('quest');
     }
   },
   questFertig(id) {
@@ -111,6 +114,7 @@ const Spiel = {
     if (!this.quests[id].fertig) {
       this.quests[id].fertig = true;
       UI.toast('Quest abgeschlossen: ' + q.titel + ' ✔', '#9ad0a0');
+      Sound.sfx('fertig');
     }
   },
   aktiveQuest() {
@@ -173,7 +177,7 @@ const Spiel = {
   // Spezialaktionen aus Dialogen: { aktion: 'name' }
   hook(name) {
     const HOOKS = {
-      ende: () => { Dialog.aktiv = false; Dialog.cur = null; BossKampf.reset(); this.speichern(); this.szene = 'ende'; },
+      ende: () => { Dialog.aktiv = false; Dialog.cur = null; BossKampf.reset(); this.speichern(); this.szene = 'ende'; UI.endeStart(); },
       bosskampf: () => BossKampf.start(),
       bossSieg: () => BossKampf.sieg(),
       felixKampf: () => BossKampf.starteFelix(),
@@ -209,7 +213,21 @@ const Spiel = {
 
   let letzte = performance.now(), zeit = 0;
 
+  // Welche Musik gerade laufen soll
+  function musikWaehlen() {
+    const sz = Spiel.szene;
+    if (sz === 'titel' || sz === 'auswahl' || sz === 'ende') return Sound.musik('titel');
+    if (BossKampf.aktiv) return Sound.musik(BossKampf.felix ? 'felix' : 'boss');
+    Sound.musik((DATA.musikGebiet || {})[Spiel.gebietId] || 'lane');
+  }
+
   function update(dt) {
+    if (Input.pressed('mute')) {
+      const an = Sound.umschalten();
+      if (Spiel.szene === 'spiel') UI.toast(an ? 'Ton an' : 'Ton aus');
+    }
+    musikWaehlen();
+    if (Spiel.fade && Spiel.szene !== 'spiel') Spiel.fade = null;   // Überblendung nur im Spiel
     switch (Spiel.szene) {
       case 'titel': UI.titelUpdate(dt); break;
       case 'auswahl': UI.auswahlUpdate(dt); break;

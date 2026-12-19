@@ -109,11 +109,13 @@ const BossKampf = {
     const s = Welt.spieler;
     if (s.unverwundbar > 0 || (this.phase !== 'fuesse' && this.phase !== 'felix')) return;
     this.herzen--;
+    Sound.sfx('aua');
     s.unverwundbar = 1.3;
     UI.wackeln(5);
     Spiel.zaehle('bossTreffer');
     if (this.herzen <= 0) {
       Spiel.zaehle('bossTode');
+      Sound.sfx('tod');
       const warFelix = this.phase === 'felix';
       this.phase = 'zwischen';
       this.swirlies = []; this.geschenke = []; this.sphaeren = [];
@@ -143,11 +145,13 @@ const BossKampf = {
         this.trefferT = 0.5;
         UI.wackeln(7);
         this.bossHP = Math.max(1, c.hpStart * (1 - sm.runde / c.treffer));
+        Sound.sfx('smite');
         sm.feedback = this.zufall(c.erfolg); sm.feedbackGut = true; sm.feedbackT = 1.2; sm.pauseT = 0.9;
         if (sm.runde >= c.treffer) sm.fertig = true;
         else sm.zone = this.neueZone();
       } else {
         Spiel.zaehle('smiteFails');
+        Sound.sfx('daneben');
         sm.feedback = Spiel.text(this.zufall(c.fehlschlag)); sm.feedbackGut = false; sm.feedbackT = 1.6; sm.pauseT = 0.7;
       }
     }
@@ -216,6 +220,7 @@ const BossKampf = {
         if (F.t >= c.mondWarn / tempo) {
           F.x = F.ziel;
           UI.wackeln(6);
+          Sound.sfx('rumms');
           if (Math.abs(s.x - F.ziel) < 18 && s.y > boden - 22) { this.treffer(); if (this.phase !== 'felix') return; }
           F.monde++; F.ziel = null; F.t = -0.45;
           if (F.monde >= c.mondSpruenge) { F.zustand = 'eis'; F.t = 0; UI.blase(F, c.eis, 2); }
@@ -227,6 +232,7 @@ const BossKampf = {
       case 'oom':
         if (Input.pressed('act') && Math.abs(s.x - F.x) < 30) {
           F.hp--;
+          Sound.sfx('smite');
           this.trefferT = 0.5;
           UI.wackeln(8);
           this.bossHP = 100 * F.hp / c.hp;

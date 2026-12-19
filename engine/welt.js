@@ -270,7 +270,7 @@ const Welt = (() => {
       s.idleT += dt;
     }
 
-    if (!blockiert && Input.pressed('ability')) faehigkeit();
+    if (!blockiert && Input.pressed('ability')) { if (spieler.cd <= 0) Sound.sfx('faehigkeit'); faehigkeit(); }
 
     if (s.attached) {
       s.x = s.attached.px; s.y = s.attached.py; s.vx = 0; s.vy = 0;
@@ -296,6 +296,7 @@ const Welt = (() => {
     s.coyote = s.amBoden ? 0.1 : s.coyote - dt;
     if (s.sprungPuffer > 0 && s.coyote > 0 && !s.schlaeft) {
       s.vy = -PHYSIK.sprung; s.sprungPuffer = 0; s.coyote = 0;
+      Sound.sfx('sprung');
     }
     if (!Input.held('jump') && s.vy < -110 && s.dashT <= 0) s.vy = -110; // kurzer Tastendruck = kleiner Sprung
 
@@ -308,6 +309,7 @@ const Welt = (() => {
     if (s.y > H * T + 40) {
       s.x = s.sicher.x - s.blick * 10; s.y = s.sicher.y; s.vx = 0; s.vy = 0;
       Spiel.zaehle('tode');
+      Sound.sfx('tod');
       UI.toast(Spiel.text(DATA.texte.tode));
     }
 
@@ -409,6 +411,7 @@ const Welt = (() => {
     st.push(e.id);
     const xpVon = id => (objekte.find(o => o.typ === 'camp' && o.raetsel === e.raetsel && o.id === id) || {}).xp || 0;
     const summe = st.reduce((a, id) => a + xpVon(id), 0);
+    Sound.sfx('smite');
     UI.toast(e.name + ' gecleart: +' + e.xp + ' XP  (' + summe + '/' + r.ziel + ')', '#9ad0a0');
     let fehler = null;
     if (st.length === 1 && r.erstes && !r.erstes.includes(e.id)) fehler = r.dialogStart;
@@ -446,6 +449,7 @@ const Welt = (() => {
     const st = raetselStand[e.raetsel] = raetselStand[e.raetsel] || [];
     if (st.includes(e.id)) { UI.blase(e, 'Der ist schon an.'); return; }
     st.push(e.id);
+    Sound.sfx('tor');
     const richtig = st.every((v, i) => v === r.reihenfolge[i]);
     if (!richtig) {
       UI.wackeln(4);
@@ -513,6 +517,7 @@ const Welt = (() => {
         e.kreise.length = 0;
         e.spawnT = 1.2;
         Spiel.zaehle('swirlyTreffer');
+        Sound.sfx('aua');
         UI.wackeln(5);
         UI.toast(zufall(DATA.texte.swirlies), '#ff9ad0');
         break;
