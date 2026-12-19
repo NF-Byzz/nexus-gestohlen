@@ -6,6 +6,21 @@ const Sound = (() => {
   let ctx = null, master = null, musikBus = null, sfxBus = null;
   let an = true;
   try { an = localStorage.getItem('nexusGestohlen_ton') !== 'aus'; } catch (e) { /* egal */ }
+  // Lautstärke-Stufen 0–10 (werden gespeichert)
+  const stufen = { musik: 7, effekte: 8 };
+  try { Object.assign(stufen, JSON.parse(localStorage.getItem('nexusGestohlen_lautstaerke') || '{}')); } catch (e) { /* egal */ }
+  const MUSIK_MAX = 1.3, EFFEKT_MAX = 1.25;   // Lautstärke bei Stufe 10
+  const musikGain = () => MUSIK_MAX * stufen.musik / 10;
+  const effektGain = () => EFFEKT_MAX * stufen.effekte / 10;
+  function setzeStufe(art, wert) {
+    stufen[art] = Math.max(0, Math.min(10, Math.round(wert)));
+    try { localStorage.setItem('nexusGestohlen_lautstaerke', JSON.stringify(stufen)); } catch (e) { /* egal */ }
+    if (ctx) {
+      musikBus.gain.setTargetAtTime(musikGain(), ctx.currentTime, 0.02);
+      sfxBus.gain.setTargetAtTime(effektGain(), ctx.currentTime, 0.02);
+    }
+    return stufen[art];
+  }
 
   // Browser erlauben Ton erst nach einer Eingabe
   function entsperren() {
@@ -14,8 +29,8 @@ const Sound = (() => {
       if (!AC) return;
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = an ? 1 : 0; master.connect(ctx.destination);
-      musikBus = ctx.createGain(); musikBus.gain.value = 0.9; musikBus.connect(master);
-      sfxBus = ctx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
+      musikBus = ctx.createGain(); musikBus.gain.value = musikGain(); musikBus.connect(master);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = effektGain(); sfxBus.connect(master);
       setInterval(planen, 25);
     }
     if (ctx.state === 'suspended') ctx.resume();
@@ -140,5 +155,5 @@ const Sound = (() => {
     ton(f * (0.92 + Math.random() * 0.16), ctx.currentTime, 0.035, 'square', 0.025, sfxBus);
   }
 
-  return { musik, sfx, piep, umschalten, get an() { return an; } };
+  return { musik, sfx, piep, umschalten, setzeStufe, get an() { return an; }, get stufen() { return stufen; } };
 })();

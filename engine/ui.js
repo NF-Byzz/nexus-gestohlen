@@ -295,14 +295,14 @@ const UI = (() => {
     } else if (overlay === 'questlog') {
       if (Input.pressed('log') || Input.pressed('pause') || Input.pressed('act')) overlay = null;
     } else if (overlay === 'pause') {
-      const opt = ['Weiter', '/ff', 'Speichern & zum Titel'];
-      if (Input.menuHoch()) overlaySel = (overlaySel + opt.length - 1) % opt.length;
-      if (Input.menuRunter()) overlaySel = (overlaySel + 1) % opt.length;
+      const opt = PAUSE_OPT;
+      overlaySel = menuNav(opt, overlaySel);
       if (Input.pressed('pause')) overlay = null;
       if (Input.pressed('act')) {
-        if (overlaySel === 0) overlay = null;
-        else if (overlaySel === 1) { Spiel.zaehle('ffVersuche'); toast(Spiel.text(DATA.texte.ffVote)); overlay = null; }
-        else { Spiel.speichern(); overlay = null; Spiel.szene = 'titel'; titelSel = 0; }
+        const o = opt[overlaySel];
+        if (o === 'Weiter') overlay = null;
+        else if (o === '/ff') { Spiel.zaehle('ffVersuche'); toast(Spiel.text(DATA.texte.ffVote)); overlay = null; }
+        else if (o === 'Speichern & zum Titel') { Spiel.speichern(); overlay = null; Spiel.szene = 'titel'; titelSel = 0; }
       }
     }
   }
@@ -353,26 +353,61 @@ const UI = (() => {
 
   function malPause() {
     M.fillStyle = 'rgba(0,0,0,.4)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
-    panel(122, 50, 140, 92, GOLD);
-    text('PAUSE', 192, 57, 10, GOLD, 'center');
-    ['Weiter', '/ff', 'Speichern & zum Titel'].forEach((o, i) => {
-      const a = i === overlaySel;
-      text((a ? '▸ ' : '') + o, 192, 80 + i * 14, 7, a ? GOLD : '#ffffff', 'center');
-    });
+    panel(117, 38, 150, 126, GOLD);
+    text('PAUSE', 192, 44, 10, GOLD, 'center');
+    PAUSE_OPT.forEach((o, i) => malMenuZeile(o, i === overlaySel, 192, 64 + i * 15, 7, '#ffffff'));
+    text('W/S wählen · A/D Lautstärke · E bestätigen', 192, 155, 4.8, 'rgba(255,255,255,.5)', 'center', false);
+  }
+
+  // ---------------- Menüs mit Lautstärke-Reglern ----------------
+  const REGLER = ['Musik', 'Effekte'];
+  const PAUSE_OPT = ['Weiter', 'Musik', 'Effekte', '/ff', 'Speichern & zum Titel'];
+  const reglerArt = o => o === 'Musik' ? 'musik' : 'effekte';
+
+  // Hoch/Runter wählt, Links/Rechts verstellt Regler (bei normalen Einträgen: wählt auch)
+  function menuNav(opt, sel) {
+    const regler = REGLER.includes(opt[sel]);
+    const hoch = Input.pressed('up') || (!regler && Input.pressed('left'));
+    const runter = Input.pressed('down') || (!regler && Input.pressed('right'));
+    if (hoch) { sel = (sel + opt.length - 1) % opt.length; Sound.sfx('klick'); }
+    else if (runter) { sel = (sel + 1) % opt.length; Sound.sfx('klick'); }
+    else if (regler && (Input.pressed('left') || Input.pressed('right'))) {
+      const art = reglerArt(opt[sel]);
+      Sound.setzeStufe(art, Sound.stufen[art] + (Input.pressed('right') ? 1 : -1));
+      Sound.sfx('klick');
+    }
+    return sel;
+  }
+
+  function malMenuZeile(o, aktiv, cx, y, sz, farbe) {
+    if (!REGLER.includes(o)) {
+      text((aktiv ? '▸ ' : '') + o + (aktiv ? ' ◂' : ''), cx, y, sz, aktiv ? GOLD : farbe, 'center');
+      return;
+    }
+    const wert = Sound.stufen[reglerArt(o)];
+    const breiteBalken = 10 * 6, x0 = cx - 46;
+    text(o, x0, y, sz * 0.85, aktiv ? GOLD : farbe);
+    const bx = x0 + 40, by = y + sz * 0.15;
+    if (aktiv) text('◂', bx - 6, y, sz * 0.85, GOLD);
+    for (let i = 0; i < 10; i++) {
+      M.fillStyle = i < wert ? (aktiv ? GOLD : '#d8d0f0') : 'rgba(255,255,255,.18)';
+      M.fillRect(X(bx + i * 6), Y(by), 5 * S, sz * 0.7 * S);
+    }
+    if (aktiv) text('▸', bx + breiteBalken + 2, y, sz * 0.85, GOLD);
+    text(wert === 0 ? 'aus' : String(wert), bx + breiteBalken + 12, y, sz * 0.75, aktiv ? GOLD : farbe);
   }
 
   // ---------------- Titelbildschirm ----------------
   function titelOptionen() {
-    return Spiel.hatSpielstand() ? ['Weiter spielen', 'Neues Spiel'] : ['Neues Spiel'];
+    return (Spiel.hatSpielstand() ? ['Weiter spielen', 'Neues Spiel'] : ['Neues Spiel']).concat(REGLER);
   }
   function titelUpdate(dt) {
     const opt = titelOptionen();
     if (titelSel >= opt.length) titelSel = 0;
-    if (Input.menuHoch()) titelSel = (titelSel + opt.length - 1) % opt.length;
-    if (Input.menuRunter()) titelSel = (titelSel + 1) % opt.length;
-    if (Input.pressed('act') || Input.pressed('jump')) {
+    titelSel = menuNav(opt, titelSel);
+    if (Input.pressed('act')) {
       if (opt[titelSel] === 'Weiter spielen') Spiel.weiterSpielen();
-      else { Spiel.szene = 'auswahl'; auswahlSel = 0; }
+      else if (opt[titelSel] === 'Neues Spiel') { Spiel.szene = 'auswahl'; auswahlSel = 0; }
     }
     tippT += dt;
     if (tippT > 5) { tippT = 0; tippIdx = (tippIdx + 1) % DATA.texte.tipps.length; }
@@ -383,11 +418,8 @@ const UI = (() => {
     text(DATA.texte.titel, 192, 34 + wob, 26, GOLD, 'center');
     text(DATA.texte.untertitel, 192, 66, 9, '#ffffff', 'center');
     const opt = titelOptionen();
-    opt.forEach((o, i) => {
-      const a = i === titelSel;
-      text((a ? '▸ ' : '') + o + (a ? ' ◂' : ''), 192, 104 + i * 14, 8, a ? GOLD : '#d8d0f0', 'center');
-    });
-    text('E / Enter: Start  ·  M: Ton ' + (Sound.an ? 'aus' : 'an'), 192, 140, 5.5, 'rgba(255,255,255,.6)', 'center');
+    opt.forEach((o, i) => malMenuZeile(o, i === titelSel, 192, 88 + i * 13, 8, '#d8d0f0'));
+    text('E / Enter: Start  ·  A/D Lautstärke  ·  M: Ton ' + (Sound.an ? 'aus' : 'an'), 192, 146, 5.5, 'rgba(255,255,255,.6)', 'center');
     text(DATA.texte.tipps[tippIdx], 192, 160, 6, '#b8e0ff', 'center');
     text(DATA.texte.hinweis, 192, 198, 4.8, 'rgba(255,255,255,.4)', 'center', false);
   }
