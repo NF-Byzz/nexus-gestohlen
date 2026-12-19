@@ -1,0 +1,535 @@
+// =====================================================================
+//  UI – Dialogsystem, Sprechblasen, HUD, Menüs, Bildschirme
+//  Text wird in voller Auflösung gezeichnet (scharf), die Welt in Pixeln.
+// =====================================================================
+
+// ---------------------------------------------------------------------
+//  DIALOG – arbeitet die Schritte aus data/dialoge.js ab
+// ---------------------------------------------------------------------
+const Dialog = {
+  aktiv: false, d: null, label: 'start', i: 0, cur: null, opts: {},
+
+  start(id, opts = {}) {
+    const d = DATA.dialoge[id];
+    if (!d) { console.warn('Dialog fehlt:', id); return; }
+    this.starteDaten(d, opts);
+  },
+  // Einzelner Text ohne eigenen Dialog-Eintrag (Schilder etc.)
+  einzeln(sprecher, text, opts = {}) {
+    this.starteDaten({ start: [{ s: sprecher, t: text }] }, opts);
+  },
+  starteDaten(d, opts) {
+    this.d = d; this.opts = opts; this.label = 'start'; this.i = 0; this.cur = null; this.aktiv = true;
+    this.weiter();
+  },
+
+  weiter() {
+    for (let schutz = 0; schutz < 500; schutz++) {
+      const steps = this.d[this.label];
+      if (!steps) { console.warn('Dialog-Label fehlt:', this.label); return this.ende(); }
+      if (this.i >= steps.length) return this.ende();
+      const st = steps[this.i++];
+      if (!Spiel.bedingung(st)) continue;
+      Spiel.aktionen(st);
+      if (st.ende) return this.ende();
+      if (st.aktion) { Spiel.hook(st.aktion); if (!this.aktiv) return; }
+      if (st.t !== undefined) { this.zeige(st); return; }
+      if (st.go) { this.springe(st.go); continue; }
+    }
+    this.ende();
+  },
+  springe(label) { this.label = label; this.i = 0; },
+
+  zeige(st) {
+    const sp = Spiel.sprecher(st.s);
+    const text = Spiel.text(st.t);
+    this.cur = {
+      s: st.s, name: sp.name, bild: sp.bild, kopf: sp.kopf, text, n: 0, zeilen: null,
+      wahl: st.wahl ? st.wahl.filter(w => Spiel.bedingung(w)) : null, sel: 0, go: st.go,
+    };
+  },
+
+  bestaetigen() {
+    const c = this.cur;
+    if (c.n < c.text.length) { c.n = c.text.length; return; }
+    if (c.wahl && c.wahl.length) {
+      const w = c.wahl[c.sel];
+      this.cur = null;
+      Spiel.aktionen(w);
+      if (w.go) this.springe(w.go);
+      this.weiter();
+      return;
+    }
+    this.cur = null;
+    if (c.go) this.springe(c.go);
+    this.weiter();
+  },
+
+  ende() {
+    this.aktiv = false; this.cur = null;
+    const f = this.opts.danach; this.opts = {};
+    if (f) f();
+    Spiel.speichern();
+  },
+
+  update(dt) {
+    const c = this.cur;
+    if (!c) return;
+    c.n = Math.min(c.text.length, c.n + dt * 60);
+    if (c.wahl && c.n >= c.text.length) {
+      if (Input.menuHoch()) c.sel = (c.sel + c.wahl.length - 1) % c.wahl.length;
+      if (Input.menuRunter()) c.sel = (c.sel + 1) % c.wahl.length;
+    }
+    if (Input.pressed('act') || Input.pressed('jump') && !c.wahl) this.bestaetigen();
+  },
+};
+
+// ---------------------------------------------------------------------
+//  UI
+// ---------------------------------------------------------------------
+const UI = (() => {
+  let M = null, S = 1, OX = 0, OY = 0;
+  const FONT = 'Consolas, "Lucida Console", Menlo, "Courier New", monospace';
+  const GOLD = '#ffd24a', HELL = '#f4e6c8', LILA = 'rgba(20,12,34,.93)';
+
+  const blasen = [], toasts = [];
+  let overlay = null, overlaySel = 0;
+  let titelSel = 0, auswahlSel = 0, tippIdx = 0, tippT = 0;
+  let gebietsTitel = null;
+  let wackelT = 0, wackelStaerke = 0;
+
+  function setze(ctx, s, ox, oy) { M = ctx; S = s; OX = ox; OY = oy; }
+  const X = v => OX + v * S, Y = v => OY + v * S;
+
+  function font(sz) { M.font = `bold ${Math.round(sz * S)}px ${FONT}`; }
+  function text(str, x, y, sz = 7, farbe = '#fff', align = 'left', schatten = true) {
+    font(sz);
+    M.textAlign = align; M.textBaseline = 'top';
+    if (schatten) {
+      M.fillStyle = 'rgba(0,0,0,.65)';
+      const o = Math.max(1, Math.round(S * 0.6));
+      M.fillText(str, X(x) + o, Y(y) + o);
+    }
+    M.fillStyle = farbe;
+    M.fillText(str, X(x), Y(y));
+  }
+  function breite(str, sz) { font(sz); return M.measureText(str).width / S; }
+  function umbrechen(str, maxW, sz) {
+    font(sz);
+    const out = [];
+    for (const absatz of String(str).split('\n')) {
+      let zeile = '';
+      for (const wort of absatz.split(' ')) {
+        const t = zeile ? zeile + ' ' + wort : wort;
+        if (M.measureText(t).width > maxW * S && zeile) { out.push(zeile); zeile = wort; }
+        else zeile = t;
+      }
+      out.push(zeile);
+    }
+    return out;
+  }
+  function panel(x, y, w, h, rand = HELL, fuell = LILA) {
+    M.fillStyle = fuell;
+    M.fillRect(X(x), Y(y), w * S, h * S);
+    const lw = Math.max(1, Math.round(S * 0.75));
+    M.lineWidth = lw; M.strokeStyle = rand;
+    M.strokeRect(X(x) + lw / 2, Y(y) + lw / 2, w * S - lw, h * S - lw);
+  }
+  function bild(img, sx, sy, sw, sh, x, y, w, h) {
+    M.imageSmoothingEnabled = false;
+    M.drawImage(img, sx, sy, sw, sh, X(x), Y(y), w * S, h * S);
+  }
+
+  // ---------------- Sprechblasen & Toasts ----------------
+  function blase(ziel, txt, dauer = 3) {
+    for (let i = blasen.length - 1; i >= 0; i--) if (blasen[i].ziel === ziel) blasen.splice(i, 1);
+    blasen.push({ ziel, text: Spiel.text(txt), t: dauer });
+  }
+  const hatBlase = ziel => blasen.some(b => b.ziel === ziel);
+  function toast(txt, farbe = '#fff') { toasts.push({ text: txt, t: 3.2, farbe }); if (toasts.length > 4) toasts.shift(); }
+  function zeigeGebiet(name) { gebietsTitel = { name, t: 2.6 }; }
+  function wackeln(st) { wackelT = 0.3; wackelStaerke = st; }
+  function wackelOffset() { return wackelT > 0 ? Math.round((Math.random() - 0.5) * wackelStaerke) : 0; }
+
+  function update(dt) {
+    for (let i = blasen.length - 1; i >= 0; i--) if ((blasen[i].t -= dt) <= 0) blasen.splice(i, 1);
+    for (let i = toasts.length - 1; i >= 0; i--) if ((toasts[i].t -= dt) <= 0) toasts.splice(i, 1);
+    if (gebietsTitel && (gebietsTitel.t -= dt) <= 0) gebietsTitel = null;
+    wackelT = Math.max(0, wackelT - dt);
+  }
+
+  function malBlasen() {
+    for (const b of blasen) {
+      if (b.ziel !== Welt.spieler && !Welt.objekte.includes(b.ziel) && !b.ziel.frei) continue;
+      if (b.ziel === Welt.spieler && Welt.spieler.attached) continue;
+      const p = Welt.bildschirmPos(b.ziel);
+      const sz = 5.5;
+      const zeilen = umbrechen(b.text, 130, sz);
+      const w = Math.max(...zeilen.map(z => breite(z, sz))) + 8;
+      const h = zeilen.length * 7 + 5;
+      let bx = Math.max(2, Math.min(Welt.VW - w - 2, p.x - w / 2));
+      const by = Math.max(2, p.y - h - 4);
+      M.globalAlpha = Math.min(1, b.t * 3);
+      M.fillStyle = '#150d1c'; M.fillRect(X(bx) - S * 0.75, Y(by) - S * 0.75, (w + 1.5) * S, (h + 1.5) * S);
+      M.fillStyle = '#fff8e8'; M.fillRect(X(bx), Y(by), w * S, h * S);
+      // Spitze
+      M.fillStyle = '#fff8e8';
+      M.beginPath(); M.moveTo(X(p.x - 3), Y(by + h)); M.lineTo(X(p.x + 3), Y(by + h)); M.lineTo(X(p.x), Y(by + h + 4)); M.fill();
+      zeilen.forEach((z, i) => text(z, bx + 4, by + 3 + i * 7, sz, '#1a1020', 'left', false));
+      M.globalAlpha = 1;
+    }
+  }
+
+  function malToasts() {
+    toasts.forEach((t, i) => {
+      M.globalAlpha = Math.min(1, t.t * 2);
+      const w = breite(t.text, 6) + 12;
+      panel(192 - w / 2, 80 + i * 14, w, 12, GOLD);
+      text(t.text, 192, 82.5 + i * 14, 6, t.farbe, 'center', false);
+      M.globalAlpha = 1;
+    });
+    if (gebietsTitel) {
+      M.globalAlpha = Math.min(1, gebietsTitel.t * 1.5, (2.6 - gebietsTitel.t) * 3);
+      text('~ ' + gebietsTitel.name + ' ~', 192, 140, 12, GOLD, 'center');
+      M.globalAlpha = 1;
+    }
+  }
+
+  // ---------------- HUD ----------------
+  function malHUD() {
+    const g = Welt.gebiet;
+    text(g.name, 6, 4, 7, GOLD);
+    const q = BossKampf.aktiv ? null : Spiel.aktiveQuest();
+    if (q) {
+      text('▸ ' + q.titel, 6, 14, 6, '#ffffff');
+      umbrechen(q.schritt, 170, 5.5).forEach((z, i) => text(z, 12, 22 + i * 7, 5.5, '#d8d0f0'));
+    }
+    const f = Spiel.figurDef().faehigkeit;
+    const s = Welt.spieler;
+    text('[Q] ' + f.name, 378, 4, 6, s.cd > 0 ? '#8a8a9a' : '#ffffff', 'right');
+    if (s.cd > 0) {
+      M.fillStyle = 'rgba(255,255,255,.2)'; M.fillRect(X(330), Y(13), 48 * S, 2 * S);
+      M.fillStyle = GOLD; M.fillRect(X(330), Y(13), 48 * S * (1 - s.cd / s.cdMax), 2 * S);
+    }
+    text('I Inventar · J Quests · Esc Menü', 378, 199, 5, 'rgba(255,255,255,.45)', 'right', false);
+
+    // Labels über Objekten (z. B. SHOP)
+    for (const e of Welt.objekte) {
+      const lab = Welt.label(e);
+      if (!lab || !Welt.sichtbar(e)) continue;
+      const p = Welt.bildschirmPos(e);
+      if (p.x < -40 || p.x > 424) continue;
+      text(lab, p.x, p.y - (e.typ === 'camp' ? 4 : 26), 6, GOLD, 'center');
+    }
+
+    // Interaktions-Hinweis
+    const z = Welt.ziel;
+    if (z && !Dialog.aktiv) {
+      const p = Welt.bildschirmPos(z);
+      const name = Welt.zielName(z);
+      const w = breite(name, 5.5) + 16;
+      const bx = Math.max(2, Math.min(Welt.VW - w - 2, p.x - w / 2));
+      const by = p.y - 14 + Math.sin(performance.now() / 200) * 1;
+      panel(bx, by, w, 10, GOLD);
+      M.fillStyle = GOLD; M.fillRect(X(bx + 2), Y(by + 2), 6 * S, 6 * S);
+      text('E', bx + 5, by + 2.3, 5.5, '#1a1020', 'center', false);
+      text(name, bx + 11, by + 2.3, 5.5, '#ffffff', 'left', false);
+    }
+  }
+
+  // ---------------- Dialogbox ----------------
+  function malDialog() {
+    const c = Dialog.cur;
+    if (!c) return;
+    // Box oben, damit die Figuren am Boden sichtbar bleiben
+    const x = 8, y = 6, w = 368, h = 64;
+    panel(x, y, w, h);
+    let tx = x + 8;
+    if (c.bild) {
+      panel(x + 6, y + 6, 34, 34, HELL, 'rgba(70,46,100,.95)');
+      const [sy, sh] = c.kopf;
+      bild(c.bild, 0, sy, 18, sh, x + 8, y + 8 + (30 - 30 * sh / 18) / 2, 30, 30 * sh / 18);
+      tx = x + 46;
+    }
+    const erz = c.s === 'erzaehler' || c.s === 'schild';
+    let ty = y + 7;
+    if (c.name && !erz) { text(c.name, tx, ty, 7, GOLD); ty += 10; }
+    else if (c.s === 'schild') { text('Schild', tx, ty, 7, '#c8b890'); ty += 10; }
+    const sz = 7;
+    if (!c.zeilen) c.zeilen = umbrechen(c.text, x + w - tx - 8, sz);
+    let rest = Math.floor(c.n);
+    const maxZeilen = Math.floor((y + h - ty - 4) / 9);
+    c.zeilen.slice(0, maxZeilen + 1).forEach((z, i) => {
+      if (rest <= 0) return;
+      const sicht = z.slice(0, rest);
+      rest -= z.length + 1;
+      text(sicht, tx, ty + i * 9, sz, erz ? '#d8ccff' : '#ffffff');
+    });
+    const fertig = c.n >= c.text.length;
+    if (fertig && !c.wahl && Math.floor(performance.now() / 350) % 2) text('▼', x + w - 10, y + h - 10, 6, GOLD);
+
+    // Auswahl-Optionen in eigenem Kasten darüber
+    if (c.wahl && fertig) {
+      const oz = 6.2;
+      const ow = Math.max(...c.wahl.map(o => breite(o.t, oz))) + 22;
+      const oh = c.wahl.length * 10 + 6;
+      const ox = x + w - ow, oy = y + h + 3;
+      panel(ox, oy, ow, oh, GOLD);
+      c.wahl.forEach((o, i) => {
+        const aktiv = i === c.sel;
+        text((aktiv ? '▸ ' : '  ') + o.t, ox + 6, oy + 4 + i * 10, oz, aktiv ? GOLD : '#cfc6e8');
+      });
+    }
+  }
+
+  // ---------------- Overlays: Inventar, Questlog, Pause ----------------
+  function oeffne(name) { overlay = name; overlaySel = 0; }
+  function overlayUpdate() {
+    if (overlay === 'inventar') {
+      const n = Spiel.inv.length;
+      if (Input.pressed('left') && n) overlaySel = (overlaySel + n - 1) % n;
+      if (Input.pressed('right') && n) overlaySel = (overlaySel + 1) % n;
+      if (Input.pressed('inv') || Input.pressed('pause') || Input.pressed('act')) overlay = null;
+    } else if (overlay === 'questlog') {
+      if (Input.pressed('log') || Input.pressed('pause') || Input.pressed('act')) overlay = null;
+    } else if (overlay === 'pause') {
+      const opt = ['Weiter', '/ff', 'Speichern & zum Titel'];
+      if (Input.menuHoch()) overlaySel = (overlaySel + opt.length - 1) % opt.length;
+      if (Input.menuRunter()) overlaySel = (overlaySel + 1) % opt.length;
+      if (Input.pressed('pause')) overlay = null;
+      if (Input.pressed('act')) {
+        if (overlaySel === 0) overlay = null;
+        else if (overlaySel === 1) { Spiel.zaehle('ffVersuche'); toast(Spiel.text(DATA.texte.ffVote)); overlay = null; }
+        else { Spiel.speichern(); overlay = null; Spiel.szene = 'titel'; titelSel = 0; }
+      }
+    }
+  }
+
+  function malInventar() {
+    panel(60, 22, 264, 164, GOLD);
+    text('INVENTAR', 192, 28, 9, GOLD, 'center');
+    const inv = Spiel.inv;
+    if (!inv.length) { text(DATA.texte.leeresInventar, 192, 90, 6, '#cfc6e8', 'center'); }
+    inv.forEach((id, i) => {
+      const sx = 72 + (i % 8) * 30, sy = 44 + Math.floor(i / 8) * 30;
+      panel(sx, sy, 26, 26, i === overlaySel ? GOLD : '#6a5a8a', 'rgba(50,34,74,.95)');
+      const ic = Sprites.icon(id);
+      if (ic) bild(ic, 0, 0, ic.width, ic.height, sx + 13 - ic.width, sy + 13 - ic.height, ic.width * 2, ic.height * 2);
+    });
+    const it = DATA.items[inv[overlaySel]];
+    if (it) {
+      text(it.name, 72, 108, 7, '#ffffff');
+      let yy = 119;
+      umbrechen(it.info, 240, 5.8).forEach(z => { text(z, 72, yy, 5.8, '#d8d0f0'); yy += 7.5; });
+      if (it.timo) {
+        yy += 3;
+        umbrechen('Timo liest vor: ' + it.timo, 240, 5.5).forEach(z => { text(z, 72, yy, 5.5, '#9ad0a0'); yy += 7; });
+      }
+    }
+    text('A/D wählen · I schließen', 192, 177, 5, 'rgba(255,255,255,.5)', 'center', false);
+  }
+
+  function malQuestlog() {
+    panel(40, 16, 304, 176, GOLD);
+    text('QUESTLOG', 192, 22, 9, GOLD, 'center');
+    let yy = 38;
+    const liste = Spiel.questReihenfolge.slice().reverse();
+    if (!liste.length) text('Noch keine Quests. Rede mit Leuten!', 192, 90, 6, '#cfc6e8', 'center');
+    for (const id of liste) {
+      const q = DATA.quests[id], st = Spiel.quests[id];
+      if (!q || yy > 176) continue;
+      if (st.fertig) {
+        text('✔ ' + q.titel, 52, yy, 6.5, '#7aa07a'); yy += 11;
+      } else {
+        text('▸ ' + q.titel, 52, yy, 6.5, GOLD); yy += 9;
+        umbrechen(q.schritte[st.schritt] || '', 270, 5.8).forEach(z => { text(z, 60, yy, 5.8, '#ffffff'); yy += 7.5; });
+        yy += 4;
+      }
+    }
+    text('J schließen', 192, 183, 5, 'rgba(255,255,255,.5)', 'center', false);
+  }
+
+  function malPause() {
+    M.fillStyle = 'rgba(0,0,0,.4)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
+    panel(122, 50, 140, 92, GOLD);
+    text('PAUSE', 192, 57, 10, GOLD, 'center');
+    ['Weiter', '/ff', 'Speichern & zum Titel'].forEach((o, i) => {
+      const a = i === overlaySel;
+      text((a ? '▸ ' : '') + o, 192, 80 + i * 14, 7, a ? GOLD : '#ffffff', 'center');
+    });
+  }
+
+  // ---------------- Titelbildschirm ----------------
+  function titelOptionen() {
+    return Spiel.hatSpielstand() ? ['Weiter spielen', 'Neues Spiel'] : ['Neues Spiel'];
+  }
+  function titelUpdate(dt) {
+    const opt = titelOptionen();
+    if (titelSel >= opt.length) titelSel = 0;
+    if (Input.menuHoch()) titelSel = (titelSel + opt.length - 1) % opt.length;
+    if (Input.menuRunter()) titelSel = (titelSel + 1) % opt.length;
+    if (Input.pressed('act') || Input.pressed('jump')) {
+      if (opt[titelSel] === 'Weiter spielen') Spiel.weiterSpielen();
+      else { Spiel.szene = 'auswahl'; auswahlSel = 0; }
+    }
+    tippT += dt;
+    if (tippT > 5) { tippT = 0; tippIdx = (tippIdx + 1) % DATA.texte.tipps.length; }
+  }
+  function malTitel() {
+    const t = performance.now() / 1000;
+    const wob = Math.sin(t * 2) * 2;
+    text(DATA.texte.titel, 192, 34 + wob, 26, GOLD, 'center');
+    text(DATA.texte.untertitel, 192, 66, 9, '#ffffff', 'center');
+    const opt = titelOptionen();
+    opt.forEach((o, i) => {
+      const a = i === titelSel;
+      text((a ? '▸ ' : '') + o + (a ? ' ◂' : ''), 192, 104 + i * 14, 8, a ? GOLD : '#d8d0f0', 'center');
+    });
+    text('E / Enter: Start', 192, 140, 5.5, 'rgba(255,255,255,.6)', 'center');
+    text(DATA.texte.tipps[tippIdx], 192, 160, 6, '#b8e0ff', 'center');
+    text(DATA.texte.hinweis, 192, 198, 4.8, 'rgba(255,255,255,.4)', 'center', false);
+  }
+
+  // ---------------- Figurenwahl ----------------
+  function auswahlUpdate() {
+    const ids = Object.keys(DATA.figuren);
+    if (Input.pressed('left')) auswahlSel = (auswahlSel + ids.length - 1) % ids.length;
+    if (Input.pressed('right')) auswahlSel = (auswahlSel + 1) % ids.length;
+    if (Input.pressed('pause')) Spiel.szene = 'titel';
+    if (Input.pressed('act')) Spiel.neuesSpiel(ids[auswahlSel]);
+  }
+  function malAuswahl() {
+    const ids = Object.keys(DATA.figuren);
+    const t = performance.now() / 1000;
+    text('WÄHLE DEINE FIGUR', 192, 10, 11, GOLD, 'center');
+    const bw = 86, gap = 6, start = 192 - (ids.length * bw + (ids.length - 1) * gap) / 2;
+    ids.forEach((id, i) => {
+      const f = DATA.figuren[id], a = i === auswahlSel;
+      const x = start + i * (bw + gap), y = 30;
+      panel(x, y, bw, 150, a ? GOLD : '#5a4a7a', a ? 'rgba(50,30,80,.95)' : LILA);
+      const frames = Sprites.figur(id, f);
+      const fr = a ? (Math.floor(t * 8) % 2 ? 'lauf1' : 'lauf2') : ((t + i) % 3 < 0.12 ? 'blink' : 'idle');
+      const img = frames[fr].r;
+      bild(img, 0, 0, img.width, img.height, x + bw / 2 - 27, y + 6 + (a ? Math.sin(t * 6) * 1 : 0), 54, 78);
+      text(f.name, x + bw / 2, y + 88, 8, a ? GOLD : '#ffffff', 'center');
+      text(f.rolle, x + bw / 2, y + 98, 5.5, '#b8e0ff', 'center');
+      umbrechen(f.info, bw - 10, 4.8).slice(0, 5).forEach((z, k) => text(z, x + 5, y + 108 + k * 6, 4.8, '#d8d0f0', 'left', false));
+      text('[Q] ' + f.faehigkeit.name, x + bw / 2, y + 140, 5, a ? GOLD : '#9a8aba', 'center', false);
+    });
+    text('A/D wählen · E bestätigen · Esc zurück', 192, 194, 5.5, 'rgba(255,255,255,.6)', 'center');
+  }
+
+  // ---------------- Bosskampf-Anzeige ----------------
+  function malBossUI() {
+    const B = BossKampf;
+    if (!B.aktiv) return;
+    // Boss-Lebensbalken
+    const istFelix = B.phase === 'felix' || (B.felix && B.phase === 'zwischen');
+    panel(112, 3, 160, 18, istFelix ? '#c070ff' : '#ff6a6a');
+    text(istFelix ? DATA.boss.felix.name : DATA.boss.name, 192, 5, 5.5, istFelix ? '#e0b8ff' : '#ffb0b0', 'center', false);
+    M.fillStyle = 'rgba(255,255,255,.15)'; M.fillRect(X(118), Y(13), 148 * S, 4 * S);
+    M.fillStyle = istFelix ? '#a050e0' : '#e03a4a'; M.fillRect(X(118), Y(13), 148 * S * Math.max(0, B.bossHP) / 100, 4 * S);
+    const ph = B.phase === 'fuesse' ? 'Phase 1: Watch your feet!  ' + Math.max(0, Math.ceil(DATA.boss.fuesse.dauer - B.t)) + 's'
+      : B.phase === 'smite' ? 'Phase 2: Smite-Duell  ' + B.smite.runde + '/' + DATA.boss.smite.treffer
+      : B.phase === 'ff' ? 'Phase 3: ff-Vote'
+      : istFelix ? 'GEHEIME PHASE: Mid Diff' : '';
+    text(ph, 192, 23, 5.5, '#ffffff', 'center');
+    // Herzen (nur Phase 1)
+    if (B.phase === 'fuesse' || B.phase === 'felix' || B.phase === 'zwischen') {
+      for (let i = 0; i < DATA.boss.herzen; i++) text('♥', 8 + i * 11, 14, 10, i < B.herzen ? '#ff4a6a' : '#4a3a4a');
+    }
+    // Felix ist OOM → [E]-Hinweis über ihm
+    if (B.phase === 'felix' && B.felix && B.felix.zustand === 'oom') {
+      const sx = B.felix.x - Welt.kamX, sy = Welt.bodenPixel(DATA.boss.arena.links) - 40;
+      const puls = Math.floor(performance.now() / 180) % 2;
+      panel(sx - 20, sy - 2, 40, 11, puls ? GOLD : '#ffffff');
+      text('OOM! [E]', sx, sy, 6, puls ? GOLD : '#ffffff', 'center', false);
+    }
+    // Smite-Leiste
+    if (B.phase === 'smite' && B.smite) {
+      const sm = B.smite;
+      panel(92, 80, 200, 50, GOLD);
+      text('[E]  SMITE!', 192, 84, 8, GOLD, 'center');
+      const bx = 102, by = 100, bw = 180;
+      M.fillStyle = '#2a1a3a'; M.fillRect(X(bx), Y(by), bw * S, 9 * S);
+      M.fillStyle = '#3ac46a'; M.fillRect(X(bx + bw * sm.zone.a), Y(by), bw * (sm.zone.b - sm.zone.a) * S, 9 * S);
+      M.fillStyle = '#ffffff'; M.fillRect(X(bx + bw * sm.p - 1), Y(by - 3), 2 * S, 15 * S);
+      if (sm.feedbackT > 0) text(sm.feedback, 192, 116, 6, sm.feedbackGut ? '#9aff9a' : '#ff9a9a', 'center');
+    }
+  }
+
+  // ---------------- Ende: Sieg + Post-Game-Lobby ----------------
+  function endeUpdate() {
+    if (Input.pressed('act')) { Spiel.szene = 'titel'; titelSel = 0; }
+  }
+  function malEnde() {
+    const t = performance.now() / 1000;
+    M.fillStyle = 'rgba(10,6,20,.72)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
+    text('SIEG!  FROHE WEIHNACHTEN!', 192, 6 + Math.sin(t * 2) * 1.5, 15, GOLD, 'center');
+    text('Der Nexus ist zurück. Die Kluft leuchtet. Danke fürs Spielen!', 192, 26, 6, '#d8d0f0', 'center');
+
+    // Statistik
+    panel(10, 38, 180, 128, GOLD);
+    text('POST-GAME-LOBBY', 100, 43, 7, GOLD, 'center');
+    const st = Spiel.stats, f = Spiel.figurDef();
+    const min = Math.floor((st.spielzeit || 0) / 60), sek = Math.floor((st.spielzeit || 0) % 60);
+    const zeilen = [
+      ['Gespielt als', f.name + ' (' + f.rolle + ')'],
+      ['Spielzeit', min + ':' + String(sek).padStart(2, '0')],
+      ['Abgestürzt', st.tode || 0],
+      ['Falsche Timo-Antworten', st.falscheAntworten || 0],
+      ['Turm-Fehlversuche', st.turmFehler || 0],
+      ['Jungle-Routen vergeigt', st.routeFehler || 0],
+      ['In Swirlies gestanden', st.swirlyTreffer || 0],
+      ['Vom Boss getroffen', st.bossTreffer || 0],
+      ['Smite daneben', st.smiteFails || 0],
+      ['ff-Versuche', st.ffVersuche || 0],
+      ['Decafs getrunken', st.decafs || 0],
+    ];
+    zeilen.forEach(([k, v], i) => {
+      text(k, 18, 54 + i * 9.6, 5.5, '#d8d0f0');
+      text(String(v), 182, 54 + i * 9.6, 5.5, '#ffffff', 'right');
+    });
+
+    // Ehrungen
+    panel(194, 38, 180, 128, GOLD);
+    text('EHRUNGEN', 284, 43, 7, GOLD, 'center');
+    let yy = 56;
+    for (const e of DATA.texte.ehrungen) {
+      const eigene = e.startsWith(f.name);
+      umbrechen('★ ' + e, 164, 5.5).forEach(z => { text(z, 202, yy, 5.5, eigene ? GOLD : '#ffffff'); yy += 8; });
+      yy += 4;
+    }
+
+    // Alle hüpfen
+    const leute = Object.keys(DATA.figuren).map(id => [id, DATA.figuren[id]]).concat([['timo', DATA.npcs.timo], ['nele', DATA.npcs.nele], ['felix', DATA.npcs.felix]]);
+    leute.forEach(([id, d], i) => {
+      const fr = Sprites.figur(id, d);
+      const img = (Math.floor(t * 4 + i) % 2 ? fr.lauf1 : fr.lauf2).r;
+      const hop = Math.abs(Math.sin(t * 5 + i)) * 6;
+      const x = 192 - leute.length * 13 + i * 26;
+      bild(img, 0, 0, img.width, img.height, x, 168 - hop, 18, 26);
+    });
+    text('E: Zurück zum Titel', 378, 199, 5, 'rgba(255,255,255,.6)', 'right', false);
+  }
+
+  // ---------------- Alles zeichnen ----------------
+  function mal(szene) {
+    if (szene === 'titel') return malTitel();
+    if (szene === 'auswahl') return malAuswahl();
+    if (szene === 'ende') return malEnde();
+    malBlasen();
+    if (!overlay && !Dialog.cur) { malHUD(); malBossUI(); }
+    malDialog();
+    malToasts();
+    if (overlay === 'inventar') malInventar();
+    if (overlay === 'questlog') malQuestlog();
+    if (overlay === 'pause') malPause();
+  }
+
+  return {
+    setze, mal, update, blase, hatBlase, toast, zeigeGebiet, wackeln, wackelOffset,
+    oeffne, overlayUpdate, titelUpdate, auswahlUpdate, endeUpdate,
+    get overlay() { return overlay; },
+  };
+})();
