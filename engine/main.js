@@ -322,7 +322,7 @@ const Spiel = {
         if (Spiel.zr) { Spiel.updateZeitreise(dt); Welt.update(dt, true); break; }
         if (Spiel.fade) { Spiel.updateFade(dt); Welt.update(dt, true); break; }
         if (UI.overlay) { UI.overlayUpdate(dt); break; }
-        if (Dialog.aktiv) { Dialog.update(dt); Welt.update(dt, true); Bloecke.update(dt, true); Eskorte.update(dt, true); break; }
+        if (Dialog.aktiv) { Dialog.update(dt); Welt.update(dt, true); Bloecke.update(dt, true); Eskorte.update(dt, true); Sturm.update(dt, true); break; }
         if (Input.pressed('pause')) { UI.oeffne('pause'); break; }
         if (Input.pressed('inv')) { UI.oeffne('inventar'); break; }
         if (Input.pressed('log')) { UI.oeffne('questlog'); break; }
@@ -330,6 +330,7 @@ const Spiel = {
         BossKampf.update(dt);
         Bloecke.update(dt, false);
         Eskorte.update(dt, false);
+        Sturm.update(dt, false);
         break;
     }
   }
@@ -383,7 +384,7 @@ const Spiel = {
 
   function render() {
     G.imageSmoothingEnabled = false;
-    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Welt.malEffekte(G); }
+    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Welt.malEffekte(G); }
     else Welt.malKulisse(G, zeit);
     if (Spiel.zr) malZeitstrudel(Spiel.zr);
 
@@ -397,6 +398,7 @@ const Spiel = {
     UI.mal(Spiel.szene);
     Bloecke.malHUD();
     Eskorte.malHUD();
+    Sturm.malHUD();
 
     if (Spiel.fade) {
       M.fillStyle = `rgba(5,3,10,${Math.min(1, Spiel.fade.t / 0.35)})`;

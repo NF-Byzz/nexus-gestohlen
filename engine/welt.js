@@ -180,6 +180,13 @@ const Welt = (() => {
       erde: '#6a6a74', erdeD: '#55555e', stein: '#8a8a94', schnee: '#c8c0b8', schneeS: '#a8a098', gras: '#e8a04a',
       mond: false, aurora: false, flocke: 'rgba(255,255,255,0)', flockeHoch: false,
     },
+    // Sturm-Nexus: violetter Gewitterhimmel
+    sturm: {
+      blitze: true,
+      himmel: ['#0e0820', '#2a1450', '#4a2a7a'], berge: '#1a0e34', bergSchnee: '#6a4aa8', huegel: '#120a26',
+      erde: '#3a3048', erdeD: '#2a2238', stein: '#5a4a6a', schnee: '#8a7ab0', schneeS: '#6a5a90', gras: '#7a5ac8',
+      mond: false, aurora: true, flocke: '#c8a8ff', flockeHoch: true,
+    },
     grube: {
       himmel: ['#12060f', '#2e0c26', '#541a3a'], berge: '#2c1028', bergSchnee: '#5a2448', huegel: '#1c0a18',
       erde: '#3a2436', erdeD: '#2a1828', stein: '#4e2e48', schnee: '#dccbee', schneeS: '#9a84b8', gras: '#7a2a4a',
@@ -390,7 +397,7 @@ const Welt = (() => {
     }
     if (s.schlaeft) dir = 0;
 
-    const tempo = PHYSIK.laufen * (s.bloodlustT > 0 ? 1.7 : 1);
+    const tempo = PHYSIK.laufen * (s.bloodlustT > 0 ? 1.7 : 1) * (s.tempoFaktor || 1);   // tempoFaktor: z. B. Reittier
     if (s.dashT > 0) {
       s.dashT -= dt;
       s.vx = s.blick * PHYSIK.dash;
@@ -800,6 +807,12 @@ const Welt = (() => {
     g.globalAlpha = 1;
 
     if (th.feuerwerk) malFeuerwerk(g, t);
+    if (th.blitze && (t % 5.3) < 0.12) { g.fillStyle = 'rgba(220,200,255,0.25)'; g.fillRect(0, 0, VW, VH); }
+    if (th.blitze && (t % 5.3) < 0.2) {   // Blitz-Zickzack
+      let bx = 60 + ((Math.floor(t / 5.3) * 137) % 260), by = 0;
+      g.fillStyle = '#f0e8ff';
+      while (by < 110) { const nx = bx + ((by * 7) % 11) - 5; g.fillRect(Math.round(Math.min(bx, nx)), by, Math.abs(nx - bx) + 1, 6); bx = nx; by += 6; }
+    }
     if (th.abendsonne) {
       const sx = 290 - kam * 0.02;
       for (let k = 0; k < 14; k++) { const w = Math.round(Math.sqrt(196 - (k - 7) ** 2) * 2); rect(g, sx - w / 2, 70 + k * 2, w, 2, k < 7 ? '#ffe8a0' : '#ffc86a'); }
@@ -919,6 +932,11 @@ const Welt = (() => {
     if (s.bloodlustT > 0) {
       g.fillStyle = 'rgba(255,60,60,0.25)';
       g.fillRect(Math.round(s.x - 9), Math.round(s.y - 25), 18, 26);
+    }
+    if (s.reittier && window.Sturm) {   // Auf dem Reittier: Tier unten, Figur 9 Pixel höher
+      Sturm.malReittier(g, s);
+      malFigur(g, frames, s.x, s.y - 9, s.blick, s.amBoden ? 'idle' : 'sprung');
+      return;
     }
     malFigur(g, frames, s.x, s.y, s.blick, frame);
   }

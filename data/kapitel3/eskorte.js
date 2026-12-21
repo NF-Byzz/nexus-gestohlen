@@ -110,7 +110,7 @@ Object.assign(DATA.dialoge, {
         patze: 'Ein Bier auf mich. Ach, ich hab ja eins.',
       } },
       { s: 'erzaehler', t: 'Es zieht dich weiter ...' },
-      { aktion: 'zeitreise', zu: 'k3_bald', spawn: 'start' },
+      { aktion: 'zeitreise', zu: 'k3_sturm', spawn: 'start' },
     ],
   },
 });

@@ -16,7 +16,8 @@ const Input = (() => {
     pause: ['Escape', 'KeyP'],
     mute: ['KeyM'],
     bauen: ['KeyF'],
-    ult: ['KeyR'],          // Ultimate (Fracht-Eskorte)
+    ult: ['KeyR'],
+    reiten: ['KeyZ', 'KeyY'],   // Reittier (Sturm-Nexus); beide, damit QWERTZ und QWERTY passen          // Ultimate (Fracht-Eskorte)
   };
 
   const gehalten = new Set();   // aktuell gedrückte Tasten (code)
