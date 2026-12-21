@@ -368,8 +368,8 @@ const Spiel = {
   function render() {
     G.imageSmoothingEnabled = false;
     if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Welt.malEffekte(G); }
-    if (Spiel.zr) malZeitstrudel(Spiel.zr);
     else Welt.malKulisse(G, zeit);
+    if (Spiel.zr) malZeitstrudel(Spiel.zr);
 
     M.fillStyle = '#05030a';
     M.fillRect(0, 0, cv.width, cv.height);

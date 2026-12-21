@@ -761,6 +761,7 @@ const UI = (() => {
     if (szene === 'ende') return malEnde();
     malBlasen();
     if (!overlay && !Dialog.cur && !Spiel.zr) { malHUD(); malBossUI(); }
+    if (Spiel.zr) return;          // während des Zeitstrudels nur die Animation zeigen
     malDialog();
     malToasts();
     if (overlay === 'inventar') malInventar();
