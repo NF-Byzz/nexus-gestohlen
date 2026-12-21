@@ -88,6 +88,17 @@ DATA.musik = {
   },
 };
 
+// Kapitel 2: Techno im Bunker
+DATA.musik.techno = {
+  bpm: 128,
+  stimmen: [
+    { welle: 'triangle', lautstaerke: 0.16, noten: 'C2:0.25 -:0.75 '.repeat(16) },
+    { welle: 'sawtooth', lautstaerke: 0.035, noten: '-:0.5 A2:0.5 '.repeat(8) + '-:0.5 F2:0.5 '.repeat(4) + '-:0.5 G2:0.5 '.repeat(4) },
+    { welle: 'square', lautstaerke: 0.022, noten:
+      'A4:0.25 C5:0.25 E5:0.25 A5:0.25 '.repeat(8) + 'F4:0.25 A4:0.25 C5:0.25 F5:0.25 '.repeat(4) + 'G4:0.25 B4:0.25 D5:0.25 G5:0.25 '.repeat(4) },
+  ],
+};
+
 // Welche Musik in welchem Gebiet läuft (Rest: 'lane')
 DATA.musikGebiet = { basis: 'lane', toplane: 'lane', jungle: 'jungle', botlane: 'lane', baron: 'jungle' };
 

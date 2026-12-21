@@ -32,7 +32,7 @@ const Dialog = {
       if (!Spiel.bedingung(st)) continue;
       Spiel.aktionen(st);
       if (st.ende && st.t === undefined) return this.ende();
-      if (st.aktion) { Spiel.hook(st.aktion); if (!this.aktiv) return; }
+      if (st.aktion) { Spiel.hook(st.aktion, st); if (!this.aktiv) return; }
       if (st.t !== undefined) { this.zeige(st); return; }
       if (st.go) { this.springe(st.go); continue; }
     }
@@ -223,7 +223,8 @@ const UI = (() => {
       if (!lab || !Welt.sichtbar(e)) continue;
       const p = Welt.bildschirmPos(e);
       if (p.x < -40 || p.x > 424) continue;
-      text(lab, p.x, p.y - (e.typ === 'camp' ? 4 : 26), 6, GOLD, 'center');
+      if (e.typ === 'taste') text(lab, p.x, p.y, 5, '#ffffff', 'center', false);   // Beschriftung auf der Taste
+      else text(lab, p.x, p.y - (e.typ === 'camp' ? 4 : 26), 6, GOLD, 'center');
     }
 
     // Interaktions-Hinweis
@@ -254,6 +255,53 @@ const UI = (() => {
     M.fillStyle = 'rgba(255,255,255,.15)'; M.fillRect(X(x + 19), Y(y + 13), 58 * S, 3 * S);
     M.fillStyle = anteil >= 1 ? GOLD : '#7ad8ff'; M.fillRect(X(x + 19), Y(y + 13), 58 * S * anteil, 3 * S);
     text(Spiel.lp + ' LP', x + 78, y + 3.5, 5, '#ffffff', 'right', false);
+  }
+
+  // ---------------- Zahlenschloss (Escape Room) ----------------
+  // DATA.schloesser.id = { code: '357', flag, dialogRichtig, titel, hinweis }
+  let schloss = null;
+  function oeffneSchloss(id) {
+    const d = (DATA.schloesser || {})[id];
+    if (!d) return;
+    schloss = { id, d, ziffern: new Array(d.code.length).fill(0), sel: 0, msg: d.hinweis || '', falschT: 0 };
+    overlay = 'schloss';
+  }
+  function schlossUpdate(dt) {
+    const s = schloss;
+    s.falschT = Math.max(0, s.falschT - dt);
+    if (Input.pressed('pause')) { overlay = null; return; }
+    if (Input.pressed('left')) { s.sel = (s.sel + s.ziffern.length - 1) % s.ziffern.length; Sound.sfx('klick'); }
+    if (Input.pressed('right')) { s.sel = (s.sel + 1) % s.ziffern.length; Sound.sfx('klick'); }
+    if (Input.pressed('up')) { s.ziffern[s.sel] = (s.ziffern[s.sel] + 1) % 10; Sound.sfx('klick'); }
+    if (Input.pressed('down')) { s.ziffern[s.sel] = (s.ziffern[s.sel] + 9) % 10; Sound.sfx('klick'); }
+    if (Input.pressed('act')) {
+      if (s.ziffern.join('') === s.d.code) {
+        overlay = null;
+        Spiel.setze(s.d.flag);
+        Sound.sfx('fertig');
+        if (s.d.dialogRichtig) Dialog.start(s.d.dialogRichtig);
+      } else {
+        Spiel.zaehle('schlossFehler');
+        Sound.sfx('daneben'); UI.wackeln(3);
+        s.falschT = 1.2;
+        s.msg = (s.d.falsch || ['Falsch.'])[Math.floor(Math.random() * (s.d.falsch || ['x']).length)];
+      }
+    }
+  }
+  function malSchlossUI() {
+    const s = schloss, n = s.ziffern.length;
+    M.fillStyle = 'rgba(0,0,0,.55)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
+    panel(92, 30, 200, 148, GOLD, 'rgba(40,28,16,.97)');
+    text(s.d.titel || 'ZAHLENSCHLOSS', 192, 36, 9, GOLD, 'center');
+    const bw = 26, start = 192 - (n * bw + (n - 1) * 8) / 2;
+    s.ziffern.forEach((z, i) => {
+      const x = start + i * (bw + 8), a = i === s.sel;
+      panel(x, 62, bw, 34, a ? GOLD : '#8a7a5a', s.falschT > 0 ? 'rgba(120,20,20,.9)' : 'rgba(20,14,8,.95)');
+      text(String(z), x + bw / 2, 68, 16, a ? GOLD : '#ffffff', 'center');
+      if (a) { text('▲', x + bw / 2, 52, 6, GOLD, 'center', false); text('▼', x + bw / 2, 98, 6, GOLD, 'center', false); }
+    });
+    umbrechen(s.msg, 180, 5.8).forEach((z, i) => text(z, 192, 116 + i * 8, 5.8, s.falschT > 0 ? '#ff9a9a' : '#e8dcc0', 'center'));
+    text('A/D Stelle · W/S Ziffer · E öffnen · Esc zurück', 192, 166, 5.2, 'rgba(255,255,255,.6)', 'center', false);
   }
 
   // ---------------- Mini-Spiel: Höher oder Tiefer (Patzes Karten) ----------------
@@ -361,6 +409,7 @@ const UI = (() => {
   function oeffne(name) { overlay = name; overlaySel = 0; if (name === 'karten') kartenStart(); }
   function overlayUpdate(dt) {
     if (overlay === 'karten') return kartenUpdate(dt || 1 / 60);
+    if (overlay === 'schloss') return schlossUpdate(dt || 1 / 60);
     if (overlay === 'inventar') {
       const n = Spiel.inv.length;
       if (Input.pressed('left') && n) overlaySel = (overlaySel + n - 1) % n;
@@ -557,21 +606,22 @@ const UI = (() => {
     // Boss-Lebensbalken
     const istFelix = B.phase === 'felix' || (B.felix && B.phase === 'zwischen');
     panel(112, 3, 160, 18, istFelix ? '#c070ff' : '#ff6a6a');
-    text(istFelix ? DATA.boss.felix.name : DATA.boss.name, 192, 5, 5.5, istFelix ? '#e0b8ff' : '#ffb0b0', 'center', false);
+    text(istFelix ? DATA.boss.felix.name : B.cfg.name, 192, 5, 5.5, istFelix ? '#e0b8ff' : '#ffb0b0', 'center', false);
     M.fillStyle = 'rgba(255,255,255,.15)'; M.fillRect(X(118), Y(13), 148 * S, 4 * S);
     M.fillStyle = istFelix ? '#a050e0' : '#e03a4a'; M.fillRect(X(118), Y(13), 148 * S * Math.max(0, B.bossHP) / 100, 4 * S);
-    const ph = B.phase === 'fuesse' ? 'Phase 1: Watch your feet!  ' + Math.max(0, Math.ceil(DATA.boss.fuesse.dauer - B.t)) + 's'
-      : B.phase === 'smite' ? 'Phase 2: Smite-Duell  ' + B.smite.runde + '/' + DATA.boss.smite.treffer
-      : B.phase === 'ff' ? 'Phase 3: ff-Vote'
+    const P = B.cfg.phasen || [];
+    const ph = B.phase === 'fuesse' ? P[0] + '  ' + Math.max(0, Math.ceil(B.cfg.fuesse.dauer - B.t)) + 's'
+      : B.phase === 'smite' ? P[1] + '  ' + B.smite.runde + '/' + B.cfg.smite.treffer
+      : B.phase === 'ff' ? (P[2] || '')
       : istFelix ? 'GEHEIME PHASE: Mid Diff' : '';
     text(ph, 192, 23, 5.5, '#ffffff', 'center');
     // Herzen (nur Phase 1)
     if (B.phase === 'fuesse' || B.phase === 'felix' || B.phase === 'zwischen') {
-      for (let i = 0; i < DATA.boss.herzen; i++) text('♥', 8 + i * 11, 14, 10, i < B.herzen ? '#ff4a6a' : '#4a3a4a');
+      for (let i = 0; i < B.cfg.herzen; i++) text('♥', 8 + i * 11, 14, 10, i < B.herzen ? '#ff4a6a' : '#4a3a4a');
     }
     // Felix ist OOM → [E]-Hinweis über ihm
     if (B.phase === 'felix' && B.felix && B.felix.zustand === 'oom') {
-      const sx = B.felix.x - Welt.kamX, sy = Welt.bodenPixel(DATA.boss.arena.links) - 40;
+      const sx = B.felix.x - Welt.kamX, sy = Welt.bodenPixel(B.cfg.arena.links) - 40;
       const puls = Math.floor(performance.now() / 180) % 2;
       panel(sx - 20, sy - 2, 40, 11, puls ? GOLD : '#ffffff');
       text('OOM! [E]', sx, sy, 6, puls ? GOLD : '#ffffff', 'center', false);
@@ -580,7 +630,7 @@ const UI = (() => {
     if (B.phase === 'smite' && B.smite) {
       const sm = B.smite;
       panel(92, 80, 200, 50, GOLD);
-      text('[E]  SMITE!', 192, 84, 8, GOLD, 'center');
+      text('[E]  ' + (B.cfg.smite.titel || 'SMITE!'), 192, 84, 8, GOLD, 'center');
       const bx = 102, by = 100, bw = 180;
       M.fillStyle = '#2a1a3a'; M.fillRect(X(bx), Y(by), bw * S, 9 * S);
       M.fillStyle = '#3ac46a'; M.fillRect(X(bx + bw * sm.zone.a), Y(by), bw * (sm.zone.b - sm.zone.a) * S, 9 * S);
@@ -631,27 +681,24 @@ const UI = (() => {
     if (endeSeite === 'gruss') return malGruss();
     const t = performance.now() / 1000;
     M.fillStyle = 'rgba(10,6,20,.72)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
-    text('SIEG!  FROHE WEIHNACHTEN!', 192, 6 + Math.sin(t * 2) * 1.5, 15, GOLD, 'center');
-    text('Der Nexus ist zurück. Die Kluft leuchtet. Danke fürs Spielen!', 192, 26, 6, '#d8d0f0', 'center');
+    // Abspann-Texte pro Kapitel (kapitel.js → abspann), sonst Kapitel-1-Standard
+    const A = Spiel.kapitelDef().abspann || {};
+    text(A.titel || 'SIEG!  FROHE WEIHNACHTEN!', 192, 6 + Math.sin(t * 2) * 1.5, 15, GOLD, 'center');
+    text(A.untertitel || 'Der Nexus ist zurück. Die Kluft leuchtet. Danke fürs Spielen!', 192, 26, 6, '#d8d0f0', 'center');
 
     // Statistik
     panel(10, 38, 180, 128, GOLD);
     text('POST-GAME-LOBBY', 100, 43, 7, GOLD, 'center');
     const st = Spiel.stats, f = Spiel.figurDef();
     const min = Math.floor((st.spielzeit || 0) / 60), sek = Math.floor((st.spielzeit || 0) % 60);
+    const extra = (A.stats || [['Falsche Timo-Antworten', 'falscheAntworten'], ['Turm-Fehlversuche', 'turmFehler'],
+      ['Jungle-Routen vergeigt', 'routeFehler'], ['In Swirlies gestanden', 'swirlyTreffer'], ['Vom Boss getroffen', 'bossTreffer'],
+      ['Smite daneben', 'smiteFails'], ['ff-Versuche', 'ffVersuche'], ['Decafs getrunken', 'decafs']]).map(([k, key]) => [k, st[key] || 0]);
     const zeilen = [
       ['Gespielt als', f.name + ' (' + f.rolle + ')'],
       ['Spielzeit', min + ':' + String(sek).padStart(2, '0')],
       ['Abgestürzt', st.tode || 0],
-      ['Falsche Timo-Antworten', st.falscheAntworten || 0],
-      ['Turm-Fehlversuche', st.turmFehler || 0],
-      ['Jungle-Routen vergeigt', st.routeFehler || 0],
-      ['In Swirlies gestanden', st.swirlyTreffer || 0],
-      ['Vom Boss getroffen', st.bossTreffer || 0],
-      ['Smite daneben', st.smiteFails || 0],
-      ['ff-Versuche', st.ffVersuche || 0],
-      ['Decafs getrunken', st.decafs || 0],
-    ];
+    ].concat(extra);
     zeilen.forEach(([k, v], i) => {
       text(k, 18, 54 + i * 9.6, 5.5, '#d8d0f0');
       text(String(v), 182, 54 + i * 9.6, 5.5, '#ffffff', 'right');
@@ -661,7 +708,7 @@ const UI = (() => {
     panel(194, 38, 180, 128, GOLD);
     text('EHRUNGEN', 284, 43, 7, GOLD, 'center');
     let yy = 56;
-    for (const e of DATA.texte.ehrungen) {
+    for (const e of (A.ehrungen || DATA.texte.ehrungen)) {
       const eigene = e.startsWith(f.name);
       umbrechen('★ ' + e, 164, 5.5).forEach(z => { text(z, 202, yy, 5.5, eigene ? GOLD : '#ffffff'); yy += 8; });
       yy += 4;
@@ -692,11 +739,12 @@ const UI = (() => {
     if (overlay === 'questlog') malQuestlog();
     if (overlay === 'pause') malPause();
     if (overlay === 'karten') malKarten();
+    if (overlay === 'schloss') malSchlossUI();
   }
 
   return {
     setze, mal, update, blase, hatBlase, toast, zeigeGebiet, wackeln, wackelOffset,
-    oeffne, overlayUpdate, titelUpdate, auswahlUpdate, endeUpdate, endeStart,
+    oeffne, oeffneSchloss, overlayUpdate, titelUpdate, auswahlUpdate, endeUpdate, endeStart,
     get overlay() { return overlay; },
   };
 })();

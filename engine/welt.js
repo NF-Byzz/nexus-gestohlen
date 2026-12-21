@@ -79,12 +79,13 @@ const Welt = (() => {
       e.idx = i;
       if (e.typ === 'camp' && e.xp != null && !e.label) e.label = e.xp + ' XP';
       if (e.typ === 'swirlies') { e.kreise = []; e.spawnT = 0.5; }
+      if (e.typ === 'hund') { e.richtung = 1; e.animT = 0; }
       return e;
     });
     const sp = (def.spawns || {})[spawnName] || Object.values(def.spawns || {})[0] || { x: 2 };
     Object.assign(spieler, {
       x: sp.x * T + 8, y: (sp.y != null ? sp.y : bodenZeile(sp.x)) * T,
-      vx: 0, vy: 0, dashT: 0, bloodlustT: 0, attached: null, schlaeft: false, idleT: 0, idleGesagt: false,
+      vx: 0, vy: 0, dashT: 0, bloodlustT: 0, attached: null, schlaeft: false, idleT: 0, idleGesagt: false, unverwundbar: 0,
     });
     spieler.sicher = { x: spieler.x, y: spieler.y };
     kamX = Math.max(0, Math.min(B * T - VW, spieler.x - VW / 2));
@@ -115,6 +116,31 @@ const Welt = (() => {
       himmel: ['#0c0c12', '#1e1e28', '#36323e'], berge: '#16161e', bergSchnee: '#4a4a58', huegel: '#0e0e14',
       erde: '#3a3430', erdeD: '#2a2622', stein: '#55504a', schnee: '#c8ccd4', schneeS: '#8a8e98', gras: '#5a5a50',
       mond: true, aurora: false, flocke: '#b8bcc8', flockeHoch: false,
+    },
+    bunker: {
+      himmel: ['#04020a', '#0c0618', '#180a28'], berge: '#07040e', bergSchnee: '#2a1a3a', huegel: '#050310',
+      erde: '#2c2c34', erdeD: '#1e1e26', stein: '#3c3c48', schnee: '#55555f', schneeS: '#3a3a44', gras: '#ff2a9a',
+      mond: false, aurora: false, flocke: '#ff6ad8', flockeHoch: true, strobo: true,
+    },
+    silber: {
+      himmel: ['#10141e', '#263044', '#46546e'], berge: '#18202e', bergSchnee: '#c4d0e0', huegel: '#101622',
+      erde: '#4a4644', erdeD: '#36322f', stein: '#6a6a72', schnee: '#eef2f8', schneeS: '#b0bccc', gras: '#7a8a9a',
+      mond: true, aurora: false, flocke: '#ffffff', flockeHoch: false,
+    },
+    gold: {
+      himmel: ['#1e1206', '#4a300c', '#8a5c1c'], berge: '#2e200c', bergSchnee: '#ffd24a', huegel: '#1e1406',
+      erde: '#5a4020', erdeD: '#3a2a14', stein: '#7a5a2a', schnee: '#ffe08a', schneeS: '#d8a83a', gras: '#ffd24a',
+      mond: true, aurora: false, flocke: '#ffd24a', flockeHoch: false,
+    },
+    platin: {
+      himmel: ['#041414', '#0c3232', '#18524c'], berge: '#082422', bergSchnee: '#4ad8c4', huegel: '#051414',
+      erde: '#2a3a3a', erdeD: '#1a2a2a', stein: '#3a5a5a', schnee: '#d8fff8', schneeS: '#8ad8cc', gras: '#4ad8c4',
+      mond: true, aurora: true, flocke: '#c8fff4', flockeHoch: false,
+    },
+    diamant: {
+      himmel: ['#04081a', '#0e1a44', '#26367a'], berge: '#0a1230', bergSchnee: '#8ac4ff', huegel: '#060a1a',
+      erde: '#2a2a4a', erdeD: '#1a1a34', stein: '#4a4a7a', schnee: '#e8f4ff', schneeS: '#9ac4ff', gras: '#8ac4ff',
+      mond: true, aurora: true, flocke: '#cfe8ff', flockeHoch: false,
     },
     grube: {
       himmel: ['#12060f', '#2e0c26', '#541a3a'], berge: '#2c1028', bergSchnee: '#5a2448', huegel: '#1c0a18',
@@ -309,6 +335,7 @@ const Welt = (() => {
     bewegen(dt);
     s.animT += dt;
     s.cd = Math.max(0, s.cd - dt);
+    s.unverwundbar = Math.max(0, (s.unverwundbar || 0) - dt);   // Blinken nach Treffer läuft immer aus
     s.bloodlustT = Math.max(0, s.bloodlustT - dt);
 
     // Runtergefallen?
@@ -348,6 +375,8 @@ const Welt = (() => {
       case 'item': return (DATA.items[e.item] || {}).name || 'Aufheben';
       case 'turm': return e.name || 'Turm';
       case 'tor': return 'Tor';
+      case 'taste': return 'Drücken: ' + (e.label || e.name || 'Taste');
+      case 'schloss': return e.name || 'Zahlenschloss';
       case 'camp': return e.name + ' clearen';
       case 'rezept': return 'Kochen';
     }
@@ -362,7 +391,8 @@ const Welt = (() => {
     if (e.typ === 'rezept') return !Spiel.flag((DATA.rezepte[e.rezept] || {}).flag);
     if (BossKampf.aktiv) return false;   // im Bosskampf kein Anquatschen
     if (e.typ === 'boss') return true;
-    return ['npc', 'schild', 'turm'].includes(e.typ);
+    if (e.typ === 'schloss') return !Spiel.flag((DATA.schloesser[e.schloss] || {}).flag);
+    return ['npc', 'schild', 'turm', 'taste'].includes(e.typ);
   }
 
   function findeZiel() {
@@ -396,7 +426,11 @@ const Welt = (() => {
         Dialog.einzeln('erzaehler', e.text);
         break;
       case 'turm':
+      case 'taste':
         turmSchalten(e);
+        break;
+      case 'schloss':
+        UI.oeffneSchloss(e.schloss);
         break;
       case 'camp':
         campClearen(e);
@@ -465,7 +499,8 @@ const Welt = (() => {
       Spiel.setze(r.flag);
       Dialog.start(r.dialogRichtig);
     } else {
-      UI.blase(e, (e.name || 'Turm') + ' leuchtet!');
+      UI.blase(e, (e.name || 'Turm') + (e.typ === 'taste' ? ' gedrückt.' : ' leuchtet!'));
+      Sound.sfx('klick');
     }
   }
   function turmAn(e) {
@@ -492,6 +527,25 @@ const Welt = (() => {
         }
       }
       if (e.typ === 'swirlies') updateSwirlies(e, dt, blockiert);
+      // Hund (Lilo): läuft hin und her, flieht vor dem Spieler, Berühren = fangen
+      if (e.typ === 'hund') {
+        const x0 = e.von * T + 8, x1 = e.bis * T + 8, d = spieler.x - e.px;
+        const gefangen = e.flag && Spiel.flag(e.flag);
+        let tempo = e.tempo || 40;
+        if (!gefangen && !blockiert && Math.abs(d) < 60) { e.richtung = d > 0 ? -1 : 1; tempo *= 2.2; }
+        if (!blockiert) e.px += e.richtung * tempo * dt;
+        if (e.px < x0) { e.px = x0; e.richtung = 1; }
+        if (e.px > x1) { e.px = x1; e.richtung = -1; }
+        e.animT += dt * (tempo / 20);
+        if (!gefangen && !blockiert && Math.abs(d) < 11 && Math.abs(spieler.y - e.py) < 20) {
+          if (e.flag) Spiel.setze(e.flag);
+          if (e.item) Spiel.gib(e.item);
+          UI.blase(e, 'Wuff!', 1.5);
+          effekt('staub', e.px, e.py);
+          if (e.lp) Spiel.lpAendern(e.lp);
+          if (e.dialog) Dialog.start(e.dialog);
+        }
+      }
       // LP-Kristall: einsammeln durch Berühren
       if (e.typ === 'kristall' && !blockiert && !Spiel.flag(kristallFlag(e)) &&
           Math.abs(spieler.x - e.px) < 11 && spieler.y > e.py - 30 && spieler.y < e.py + 6) {
@@ -627,6 +681,18 @@ const Welt = (() => {
     }
     g.globalAlpha = 1;
 
+    if (th.strobo) {
+      const farben = ['255,40,160', '60,200,255', '160,80,255', '255,220,60'];
+      for (let i = 0; i < 4; i++) {
+        const a = Math.sin(t * (0.9 + i * 0.37) + i * 2) * 0.8;
+        const x0 = 60 + i * 90 - (kam * 0.1) % 90;
+        g.save(); g.translate(x0, 0); g.rotate(a * 0.5);
+        g.fillStyle = `rgba(${farben[i]},${0.08 + 0.06 * Math.max(0, Math.sin(t * 8 + i))})`;
+        g.beginPath(); g.moveTo(-3, 0); g.lineTo(3, 0); g.lineTo(40, 220); g.lineTo(-40, 220); g.closePath(); g.fill();
+        g.restore();
+      }
+      if (Math.floor(t * 4) % 8 === 0) { g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(0, 0, VW, VH); }
+    }
     if (th.aurora) {
       for (let x = 0; x < VW; x += 2) {
         const y = 38 + Math.sin((x + kam * 0.1) * 0.02 + t * 0.4) * 10 + Math.sin(x * 0.05 + t) * 3;
@@ -925,7 +991,36 @@ const Welt = (() => {
     rect(g, x - 16, y - 68, 32, 3, '#4a3448');
   }
 
+  // Elo-Hell-Wächter (Kapitel 2): dunkle Säule mit Eisen-Wappen, Flammen und Ketten
+  function malEloBoss(g, e) {
+    const wackel = BossKampf.trefferT > 0 ? Math.round((Math.random() - 0.5) * 6) : 0;
+    const x = e.px + wackel, y = e.py, b = Math.round(Math.sin(zeit * (BossKampf.aktiv ? 4 : 2)) * 2);
+    for (let i = 0; i < 14; i++) {   // Flammen oben
+      const p = (zeit * 1.1 + i / 14) % 1;
+      g.fillStyle = `rgba(${220 + (i % 2) * 35},${60 + p * 90},40,${0.9 * (1 - p)})`;
+      g.fillRect(Math.round(x - 22 + (i * 7) % 44), Math.round(y - 74 + b - p * 26), 3, 5);
+    }
+    rect(g, x - 28, y - 76 + b, 56, 76 - b, '#150d1c');
+    rect(g, x - 26, y - 74 + b, 52, 74 - b, '#4a0e1c');
+    rect(g, x - 20, y - 66 + b, 40, 66 - b, '#661828');
+    // Augen
+    const blick = Math.sin(zeit) * 2;
+    rect(g, x - 14 + blick, y - 60 + b, 9, 4, '#ff3a2a'); rect(g, x + 5 + blick, y - 60 + b, 9, 4, '#ff3a2a');
+    rect(g, x - 16, y - 65 + b, 12, 2, '#150d1c'); rect(g, x + 4, y - 65 + b, 12, 2, '#150d1c');
+    // gezackter Mund
+    rect(g, x - 12, y - 48 + b, 24, 6, '#150d1c');
+    for (let i = 0; i < 6; i++) rect(g, x - 11 + i * 4, y - 48 + b + (i % 2) * 3, 2, 3, '#e8e0d0');
+    // Eisen-Wappen auf der Brust
+    g.fillStyle = '#9a9aa6';
+    g.beginPath(); g.moveTo(x - 9, y - 36 + b); g.lineTo(x + 9, y - 36 + b); g.lineTo(x + 8, y - 22 + b); g.lineTo(x, y - 15 + b); g.lineTo(x - 8, y - 22 + b); g.closePath(); g.fill();
+    rect(g, x - 2, y - 33 + b, 4, 12, '#5a5a66');
+    // Ketten
+    for (let i = 0; i < 8; i++) { rect(g, x - 34 + i * 3, y - 40 + i * 4 + b, 3, 2, '#8a8a96'); rect(g, x + 31 - i * 3, y - 40 + i * 4 + b, 3, 2, '#8a8a96'); }
+    if (BossKampf.trefferT > 0) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x - 40, y - 100, 80, 100); }
+  }
+
   function malBoss(g, e) {
+    if (e.id === 'elowaechter') return malEloBoss(g, e);
     const wackel = BossKampf.trefferT > 0 ? Math.round((Math.random() - 0.5) * 6) : 0;
     const x = e.px + wackel, y = e.py, b = Math.round(Math.sin(zeit * (BossKampf.aktiv ? 4 : 2)) * 2);
     const bl = e.blickJetzt < 0 ? -1 : 1;
@@ -1057,6 +1152,77 @@ const Welt = (() => {
     [[-6, -28], [5, -32], [2, -24], [-3, -36], [8, -26]].forEach(([dx, dy]) => rect(g, x + dx, y + dy, 3, 3, '#f08a2a'));
   }
 
+  // ---------- Kapitel 2: Hund, Tasten, Schloss, Deko ----------
+  const HUND = {
+    a: ['...........b..b.', '..........bbbbb.', '..........bebbbn', 'tt........bbwww.', '.t..wwwwwbbbww..',
+        '..bbbbbbbbbbbb..', '..bbwwwbbbbbwb..', '..bbwwwbbbbbbb..', '..b.b.....b.b...', '..b.b.....b.b...'],
+    b: ['...........b..b.', '..........bbbbb.', '..........bebbbn', '.t........bbwww.', 'tt..wwwwwbbbww..',
+        '..bbbbbbbbbbbb..', '..bbwwwbbbbbwb..', '..bbwwwbbbbbbb..', '...b.b...b.b....', '...b.b...b.b....'],
+  };
+  function malHund(g, e) {
+    const pal = e.farben || { b: '#8a5a32', w: '#f4f0e8', e: '#1a1020', n: '#1a1020', t: '#8a5a32' };
+    const fr = Math.floor(e.animT * 4) % 2 ? 'b' : 'a';
+    const img = Sprites.muster('hund_' + (e.id || 'x') + fr, HUND[fr], pal);
+    g.save();
+    if (e.richtung < 0) { g.translate(Math.round(e.px), 0); g.scale(-1, 1); g.drawImage(img, -9, e.py - 11); }
+    else g.drawImage(img, Math.round(e.px - 9), e.py - 11);
+    g.restore();
+    if (e.flag && !Spiel.flag(e.flag) && e.traegt) {   // trägt etwas im Maul
+      const ic = Sprites.icon(e.traegt);
+      if (ic) g.drawImage(ic, Math.round(e.px + (e.richtung > 0 ? 6 : -14)), e.py - 14, 8, 8);
+    }
+  }
+  function malTaste(g, e, an) {
+    const x = e.px, y = e.py, w = e.breite || 22, d = an ? 2 : 0;
+    rect(g, x - w / 2 - 1, y - 13 + d, w + 2, 13 - d, '#150d1c');
+    rect(g, x - w / 2, y - 12 + d, w, 12 - d, an ? '#c8a02a' : '#3a3a46');
+    rect(g, x - w / 2 + 2, y - 11 + d, w - 4, 7, an ? '#ffd24a' : '#5a5a68');
+  }
+  function malSchloss(g, e) {
+    const x = e.px, y = e.py, offen = Spiel.flag((DATA.schloesser[e.schloss] || {}).flag);
+    rect(g, x - 14, y - 40, 28, 40, '#4a3a2a'); rect(g, x - 12, y - 38, 24, 36, offen ? '#1a1410' : '#6a5038');
+    if (!offen) {
+      rect(g, x - 6, y - 26, 12, 10, '#c8a02a'); rect(g, x - 4, y - 32, 8, 7, '#150d1c'); rect(g, x - 3, y - 31, 6, 6, '#c8a02a');
+      rect(g, x - 1, y - 23, 2, 4, '#150d1c');
+    }
+  }
+  function malBoxen(g, x, y) {
+    const puls = 1 + Math.max(0, Math.sin(zeit * 12)) * 1.5;
+    rect(g, x - 10, y - 34, 20, 34, '#151518'); rect(g, x - 9, y - 33, 18, 32, '#24242a');
+    malKreis(g, x, y - 25, Math.round(4 * puls), '#3a3a44'); malKreis(g, x, y - 25, 2, '#0a0a0c');
+    malKreis(g, x, y - 10, Math.round(6 * puls), '#3a3a44'); malKreis(g, x, y - 10, 3, '#0a0a0c');
+  }
+  function malFlugzeug(g, x, y) {
+    rect(g, x - 26, y - 14, 46, 10, '#e8e8f0');           // Rumpf
+    rect(g, x + 18, y - 12, 8, 6, '#e8e8f0');
+    rect(g, x - 30, y - 24, 6, 12, '#d02a3a');            // Leitwerk
+    rect(g, x - 10, y - 9, 26, 3, '#b8b8c8');            // Tragfläche
+    rect(g, x + 4, y - 13, 10, 4, '#7ad8ff');             // Cockpit
+    rect(g, x + 26, y - 14, 2, 10, '#5a5a66');            // Propeller
+    if (Math.floor(zeit * 20) % 2) rect(g, x + 26, y - 18, 2, 18, 'rgba(200,200,210,.5)');
+    rect(g, x - 16, y - 4, 3, 4, '#2a2a30'); rect(g, x + 10, y - 4, 3, 4, '#2a2a30');
+    rect(g, x - 20, y - 12, 18, 2, '#d02a3a');            // Streifen
+  }
+  function malTuer(g, x, y) {
+    rect(g, x - 10, y - 34, 20, 34, '#5a3a24'); rect(g, x - 8, y - 32, 16, 32, '#8a5a32');
+    rect(g, x + 4, y - 18, 2, 2, '#ffd24a');
+  }
+  function malBoulderwand(g, x, y, hoehe) {
+    const h = hoehe || 150;
+    g.fillStyle = '#6a6a72'; g.fillRect(x - 40, y - h, 80, h);
+    g.fillStyle = '#5a5a62'; for (let i = 0; i < h; i += 12) g.fillRect(x - 40, y - h + i, 80, 1);
+    const farben = ['#ff4a6a', '#4ad0ff', '#7aff7a', '#ffd24a', '#d890ff'];
+    for (let i = 0; i < 26; i++) {
+      const hx = x - 36 + hash(i, 5) % 72, hy = y - h + 6 + hash(i, 9) % (h - 10);
+      rect(g, hx, hy, 4, 3, farben[i % 5]);
+    }
+  }
+  function malDiscokugel(g, x, y) {
+    rect(g, x, 0, 1, y - 10, '#3a3a44');
+    malKreis(g, x, y, 7, '#c8c8d8');
+    for (let i = 0; i < 8; i++) if ((Math.floor(zeit * 6) + i) % 3 === 0) rect(g, x - 5 + (i % 4) * 3, y - 4 + Math.floor(i / 4) * 4, 2, 2, '#ffffff');
+  }
+
   // Patzes Gartenzaun (halb fertig)
   function malZaun(g, x, y) {
     for (let i = 0; i < 4; i++) {
@@ -1095,6 +1261,11 @@ const Welt = (() => {
         else if (e.art === 'marillenbaum') malMarillenbaum(g, e.px, e.py);
         else if (e.art === 'baronhuelle') malBaronHuelle(g, e.px, e.py);
         else if (e.art === 'zaun') malZaun(g, e.px, e.py);
+        else if (e.art === 'boxen') malBoxen(g, e.px, e.py);
+        else if (e.art === 'flugzeug') malFlugzeug(g, e.px, e.py);
+        else if (e.art === 'tuer') malTuer(g, e.px, e.py);
+        else if (e.art === 'boulderwand') malBoulderwand(g, e.px, e.py, e.hoehe);
+        else if (e.art === 'discokugel') malDiscokugel(g, e.px, e.py);
         break;
       case 'schild':
         if (e.art === 'brunnen') malBrunnen(g, e.px, e.py);
@@ -1115,6 +1286,9 @@ const Welt = (() => {
       case 'npc': malNpc(g, e); break;
       case 'boss': malBoss(g, e); break;
       case 'kristall': malKristall(g, e); break;
+      case 'hund': malHund(g, e); break;
+      case 'taste': malTaste(g, e, turmAn(e)); break;
+      case 'schloss': malSchloss(g, e); break;
       case 'camp': if (!campGecleart(e)) malCamp(g, e); else malCampLeer(g, e); break;
       case 'rezept': malLagerfeuer(g, e.px, e.py, !Spiel.flag((DATA.rezepte[e.rezept] || {}).flag)); break;
     }
@@ -1126,7 +1300,7 @@ const Welt = (() => {
     g.save();
     g.translate(-kam, 0);
     // Hintergrund-Objekte zuerst, Figuren danach
-    const reihenfolge = ['deko', 'schild', 'turm', 'tor', 'rezept', 'camp', 'item', 'kristall', 'boss', 'npc'];
+    const reihenfolge = ['deko', 'schild', 'turm', 'taste', 'schloss', 'tor', 'rezept', 'camp', 'item', 'kristall', 'boss', 'npc', 'hund'];
     for (const typ of reihenfolge)
       for (const e of objekte)
         if (e.typ === typ && sichtbar(e) && e.px > kam - 80 && e.px < kam + VW + 80) malObjekt(g, e);
@@ -1245,7 +1419,8 @@ const Welt = (() => {
   function bildschirmPos(z) {
     if (z === spieler) return { x: spieler.x - kamX, y: spieler.y - (spieler.schlaeft ? 18 : 26) };
     if (z.liegtBis && !Spiel.flag(z.liegtBis)) return { x: z.px - kamX, y: z.py - 16 };
-    const kopf = z.typ === 'boss' ? 84 : z.typ === 'turm' ? 80 : z.typ === 'schild' ? 26 : z.typ === 'camp' ? 36 : 28;
+    const kopf = z.typ === 'boss' ? 84 : z.typ === 'turm' ? 80 : z.typ === 'schild' ? 26 : z.typ === 'camp' ? 36
+      : z.typ === 'taste' ? 10 : z.typ === 'hund' ? 14 : z.typ === 'schloss' ? 30 : 28;
     return { x: z.px - kamX, y: z.py - kopf };
   }
 

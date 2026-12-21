@@ -261,9 +261,4 @@ Object.assign(DATA.dialoge, {
     ],
   },
 
-  k2_bronze_bald: {
-    start: [
-      { s: 'erzaehler', t: 'BRONZE IV. Hier wird gerade noch gebaut. Julia schläft schon mal vor.' },
-    ],
-  },
 });

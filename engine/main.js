@@ -218,13 +218,16 @@ const Spiel = {
   figurDef() { return DATA.figuren[this.figur]; },
 
   // Spezialaktionen aus Dialogen: { aktion: 'name' }
-  hook(name) {
+  hook(name, st = {}) {
     const HOOKS = {
       ende: () => { Dialog.aktiv = false; Dialog.cur = null; BossKampf.reset(); this.speichern(); this.szene = 'ende'; UI.endeStart(); },
-      bosskampf: () => BossKampf.start(),
+      bosskampf: () => BossKampf.start(st.boss),   // { aktion: 'bosskampf', boss: 'eloboss' }
       bossSieg: () => BossKampf.sieg(),
       felixKampf: () => BossKampf.starteFelix(),
       kartenspiel: () => UI.oeffne('karten'),
+      // { aktion: 'spawn', spawn: 'ueberGraben' } – mit Überblendung an einen Spawn im selben Gebiet
+      spawn: () => this.wechsleGebiet(this.gebietId, st.spawn),
+      schloss: () => UI.oeffneSchloss(st.schloss),
     };
     if (HOOKS[name]) HOOKS[name]();
     else console.warn('Unbekannte Aktion:', name);

@@ -21,5 +21,23 @@ DATA.kapitel = [
     start: { gebiet: 'k2_eisen', spawn: 'start' },
     lp: true,            // Ranked-LP-System aktiv
     bereit: true,
+    // Abspann (Post-Game-Lobby) für dieses Kapitel
+    abspann: {
+      titel: 'DIAMANT IV ERREICHT!',
+      untertitel: 'Die Elo-Hölle ist besiegt. Die nächste Saison startet morgen.',
+      stats: [
+        ['Promo-Fehler', 'promoFehler'], ['Karten gewonnen', 'kartenSiege'], ['Karten verloren', 'kartenNiederlagen'],
+        ['Falsche Eurotasten', 'eurotasteFehler'], ['Falsche Escape-Codes', 'schlossFehler'], ['In Swirlies gestanden', 'swirlyTreffer'],
+        ['Zurückgeflamet', 'flameFehler'], ['Vom Wächter getroffen', 'bossTreffer'],
+      ],
+      ehrungen: [
+        'Patze – Erster Support ohne All-in (fast)',
+        'Julia – 47 Min. Queue, davon 46 geschlafen',
+        'Marian – Raidleader von drei Silber-Minions',
+        'David – Escape Room in 4 Sekunden. Semester 47.',
+        'Felix – Smurf enttarnt, trotzdem MVP',
+        'Timo – Coach des Jahres (laut Timo)',
+      ],
+    },
   },
 ];

@@ -13,22 +13,27 @@ const BossKampf = {
 
   reset() { this.aktiv = false; this.phase = null; this.swirlies = []; this.geschenke = []; this.smite = null; this.felix = null; this.sphaeren = []; },
 
-  start() {
+  // Welcher Boss? 'boss' = Grinch-Baron (Kapitel 1), 'eloboss' = Elo-Hell-Wächter (Kapitel 2)
+  cfgKey: 'boss',
+  get cfg() { return DATA[this.cfgKey] || DATA.boss; },
+  start(key) {
+    this.cfgKey = key || 'boss';
     this.aktiv = true;
+    this.felix = null;
     this.starteFuesse();
   },
   starteFuesse() {
-    Object.assign(this, { phase: 'fuesse', t: 0, herzen: DATA.boss.herzen, swirlies: [], geschenke: [], spawnS: 1, spawnG: 1.8, rufT: 2, bossHP: 100 });
+    Object.assign(this, { phase: 'fuesse', t: 0, herzen: this.cfg.herzen, swirlies: [], geschenke: [], spawnS: 1, spawnG: 1.8, rufT: 2, bossHP: 100 });
     Welt.spieler.unverwundbar = 1;
   },
   starteSmite() {
     this.phase = 'smite';
     this.swirlies = []; this.geschenke = [];
-    this.bossHP = DATA.boss.smite.hpStart;
+    this.bossHP = this.cfg.smite.hpStart;
     this.smite = { runde: 0, p: 0, richtung: 1, zone: this.neueZone(), feedback: '', feedbackT: 0, pauseT: 0.6, fertig: false };
   },
   neueZone() {
-    const c = DATA.boss.smite;
+    const c = this.cfg.smite;
     const w = Spiel.figur === 'david' ? c.zoneDavid : c.zone;
     const mitte = 0.25 + Math.random() * 0.5;
     return { a: mitte - w / 2, b: mitte + w / 2 };
@@ -40,9 +45,8 @@ const BossKampf = {
 
   update(dt) {
     if (!this.aktiv) return;
-    const s = Welt.spieler, A = DATA.boss.arena;
+    const s = Welt.spieler, A = this.cfg.arena;
     this.trefferT = Math.max(0, this.trefferT - dt);
-    s.unverwundbar = Math.max(0, (s.unverwundbar || 0) - dt);
     s.x = Math.max(A.links * 16 + 8, Math.min(A.rechts * 16 + 8, s.x));
     if (this.phase === 'fuesse') this.updateFuesse(dt);
     else if (this.phase === 'smite') this.updateSmite(dt);
@@ -51,12 +55,12 @@ const BossKampf = {
 
   // ---------------- Phase 1 ----------------
   updateFuesse(dt) {
-    const c = DATA.boss.fuesse, s = Welt.spieler, A = DATA.boss.arena, W = this.SWIRLY;
+    const c = this.cfg.fuesse, s = Welt.spieler, A = this.cfg.arena, W = this.SWIRLY;
     const x0 = A.links * 16 + 8, x1 = A.rechts * 16 + 8;
     const klemm = x => Math.max(x0, Math.min(x1, x));
     const boden = Welt.bodenPixel(A.links);
     this.t += dt;
-    this.bossHP = 100 - (100 - DATA.boss.smite.hpStart) * Math.min(1, this.t / c.dauer);
+    this.bossHP = 100 - (100 - this.cfg.smite.hpStart) * Math.min(1, this.t / c.dauer);
 
     this.spawnS -= dt;
     if (this.spawnS <= 0) {
@@ -68,7 +72,8 @@ const BossKampf = {
     if (this.spawnG <= 0) {
       this.spawnG = c.geschenkTakt * (0.7 + Math.random() * 0.6);
       const gx = Math.random() < 0.5 ? s.x : x0 + Math.random() * (x1 - x0);
-      this.geschenke.push({ x: klemm(gx), t: 0, farbe: this.zufall(['#d02a2a', '#2a8a4a', '#3a5ab8', '#c8a02a']), gelandet: false });
+      const b = c.buchstaben ? c.buchstaben[Math.floor(Math.random() * c.buchstaben.length)] : null;
+      this.geschenke.push({ x: klemm(gx), t: 0, farbe: this.zufall(['#d02a2a', '#2a8a4a', '#3a5ab8', '#c8a02a']), gelandet: false, buchstabe: b });
     }
 
     for (let i = this.swirlies.length - 1; i >= 0; i--) {
@@ -101,7 +106,7 @@ const BossKampf = {
     if (this.t >= c.dauer) {
       this.phase = 'zwischen';
       this.swirlies = []; this.geschenke = [];
-      Dialog.start('boss_phase2', { danach: () => this.starteSmite() });
+      Dialog.start(this.cfg.dialoge.nachFuesse, { danach: () => this.starteSmite() });
     }
   },
 
@@ -120,19 +125,19 @@ const BossKampf = {
       this.phase = 'zwischen';
       this.swirlies = []; this.geschenke = []; this.sphaeren = [];
       if (warFelix) Dialog.start('felix_tod', { danach: () => this.starteFelix(true) });
-      else Dialog.start('boss_tod', { danach: () => this.starteFuesse() });
+      else Dialog.start(this.cfg.dialoge.tod, { danach: () => this.starteFuesse() });
     }
   },
 
   // ---------------- Phase 2 ----------------
   updateSmite(dt) {
-    const c = DATA.boss.smite, sm = this.smite;
+    const c = this.cfg.smite, sm = this.smite;
     sm.feedbackT = Math.max(0, sm.feedbackT - dt);
     if (sm.pauseT > 0) { sm.pauseT -= dt; return; }
     if (sm.fertig) {
       this.phase = 'ff';
       this.bossHP = 1;
-      Dialog.start('boss_phase3');
+      Dialog.start(this.cfg.dialoge.nachSmite);
       return;
     }
     const tempo = c.tempo[Math.min(sm.runde, c.tempo.length - 1)];
@@ -163,7 +168,7 @@ const BossKampf = {
     const c = DATA.boss.felix;
     this.aktiv = true;
     this.phase = 'felix';
-    this.herzen = DATA.boss.herzen;
+    this.herzen = this.cfg.herzen;
     this.sphaeren = []; this.swirlies = []; this.geschenke = [];
     this.rufT = 3;
     Spiel.setze('felix_kampf');
@@ -176,7 +181,7 @@ const BossKampf = {
   },
 
   updateFelix(dt) {
-    const c = DATA.boss.felix, F = this.felix, s = Welt.spieler, A = DATA.boss.arena;
+    const c = DATA.boss.felix, F = this.felix, s = Welt.spieler, A = this.cfg.arena;
     const x0 = A.links * 16 + 8, x1 = A.rechts * 16 + 8;
     const boden = Welt.bodenPixel(A.links);
     const stufe = c.hp - F.hp;                 // 0, 1, 2 … wird schneller
@@ -260,7 +265,7 @@ const BossKampf = {
   malFelix(g) {
     const F = this.felix;
     if (!F) return;
-    const c = DATA.boss.felix, A = DATA.boss.arena;
+    const c = DATA.boss.felix, A = this.cfg.arena;
     const boden = Welt.bodenPixel(A.links);
     const zeit = performance.now() / 1000;
     const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -315,6 +320,19 @@ const BossKampf = {
     }
   },
 
+  // Riesiger roter Pixel-Buchstabe (für „REPORT“-Regen)
+  malBuchstabe(g, p, yUnten) {
+    const MUSTER = {
+      R: ['111.', '1..1', '111.', '1.1.', '1..1'], E: ['1111', '1...', '111.', '1...', '1111'],
+      P: ['111.', '1..1', '111.', '1...', '1...'], O: ['.11.', '1..1', '1..1', '1..1', '.11.'],
+      T: ['1111', '.11.', '.11.', '.11.', '.11.'], '?': ['.11.', '1..1', '..1.', '....', '..1.'],
+    };
+    const m = MUSTER[p.buchstabe] || MUSTER['?'];
+    const z = 3, x0 = Math.round(p.x - 6), y0 = Math.round(yUnten - 15);
+    g.fillStyle = '#150d1c'; g.fillRect(x0 - 1, y0 - 1, 14, 17);
+    m.forEach((zeile, yy) => [...zeile].forEach((ch, xx) => { if (ch === '1') { g.fillStyle = '#ff3a4a'; g.fillRect(x0 + xx * z, y0 + yy * z, z, z); } }));
+  },
+
   sieg() {
     this.phase = 'sieg';
     this.bossHP = 0;
@@ -327,7 +345,7 @@ const BossKampf = {
     if (this.felix && (this.phase === 'felix' || this.phase === 'zwischen')) {
       g.save(); g.translate(-Math.round(kam), 0); this.malFelix(g); g.restore();
     }
-    const A = DATA.boss.arena, W = this.SWIRLY, c = DATA.boss.fuesse;
+    const A = this.cfg.arena, W = this.SWIRLY, c = this.cfg.fuesse;
     const boden = Welt.bodenPixel(A.links);
     const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const zeit = performance.now() / 1000;
@@ -362,11 +380,13 @@ const BossKampf = {
         if (p.t > c.geschenkWarn) {
           const f = (p.t - c.geschenkWarn) / FALL;
           const y = -12 + (boden + 12) * f;
-          r(p.x - 7, y - 10, 14, 10, p.farbe); r(p.x - 1, y - 10, 2, 10, '#ffd24a'); r(p.x - 7, y - 6, 14, 2, '#ffd24a');
+          if (p.buchstabe) this.malBuchstabe(g, p, y);
+          else { r(p.x - 7, y - 10, 14, 10, p.farbe); r(p.x - 1, y - 10, 2, 10, '#ffd24a'); r(p.x - 7, y - 6, 14, 2, '#ffd24a'); }
         }
       } else {
         g.globalAlpha = Math.max(0, 1 - (p.t - c.geschenkWarn - FALL) * 2);
-        r(p.x - 8, boden - 7, 16, 7, p.farbe); r(p.x - 1, boden - 7, 2, 7, '#ffd24a');
+        if (p.buchstabe) this.malBuchstabe(g, p, boden);
+        else { r(p.x - 8, boden - 7, 16, 7, p.farbe); r(p.x - 1, boden - 7, 2, 7, '#ffd24a'); }
         for (let i = 0; i < 4; i++) r(p.x - 10 + i * 6, boden - 12 - (i % 2) * 4, 2, 2, '#fff6c0');
         g.globalAlpha = 1;
       }

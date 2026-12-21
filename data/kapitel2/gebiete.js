@@ -58,31 +58,4 @@ Object.assign(DATA.gebiete, {
     ],
   },
 
-  // ------------------------------------------------------------------
-  // Platzhalter: Bronze wird als Nächstes gebaut
-  k2_bronze: {
-    name: 'Bronze IV',
-    thema: 'nacht',
-    beimBetreten: 'k2_bronze_bald',
-    spawns: { links: { x: 3 } },
-    karte: [
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '##############################',
-      '==============================',
-    ],
-    objekte: [
-      { typ: 'ausgang', x: 0, zu: 'k2_eisen', spawn: 'rechts' },
-      { typ: 'schild', x: 8, text: 'BRONZE IV – Baustelle. Hier entsteht: Der Bunker. Julia schläft schon mal vor.' },
-    ],
-  },
 });

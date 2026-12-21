@@ -94,4 +94,6 @@ DATA.quests.k2p1 = {
   ],
 };
 
-DATA.musikGebiet = Object.assign(DATA.musikGebiet || {}, { k2_eisen: 'lane', k2_bronze: 'lane' });
+DATA.musikGebiet = Object.assign(DATA.musikGebiet || {}, {
+  k2_eisen: 'lane', k2_bronze: 'techno', k2_silber: 'lane', k2_gold: 'lane', k2_platin: 'jungle', k2_diamant: 'jungle',
+});
