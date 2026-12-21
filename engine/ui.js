@@ -599,6 +599,16 @@ const UI = (() => {
     text('A/D wählen · E bestätigen · Esc zurück', 192, 194, 5.5, 'rgba(255,255,255,.6)', 'center');
   }
 
+  // Fortschritt in den Elo-Phasen als kurzer Text
+  function eloFortschritt(B) {
+    const E = B.elo, c = B.cfg;
+    if (!E) return '';
+    if (B.phase === 'inhibs') return 'noch ' + E.inhibs.filter(i => i.hp > 0).length + ' / ' + E.inhibs.length;
+    if (B.phase === 'reflect') return E.reflektiert + ' / ' + c.reflektierenNoetig;
+    if (B.phase === 'klettern') return E.kletterTreffer + ' / ' + c.kletterTreffer;
+    return '';
+  }
+
   // ---------------- Bosskampf-Anzeige ----------------
   function malBossUI() {
     const B = BossKampf;
@@ -613,11 +623,20 @@ const UI = (() => {
     const ph = B.phase === 'fuesse' ? P[0] + '  ' + Math.max(0, Math.ceil(B.cfg.fuesse.dauer - B.t)) + 's'
       : B.phase === 'smite' ? P[1] + '  ' + B.smite.runde + '/' + B.cfg.smite.treffer
       : B.phase === 'ff' ? (P[2] || '')
+      : (B.cfg.phasenText && B.cfg.phasenText[B.phase]) ? B.cfg.phasenText[B.phase] + '  ' + eloFortschritt(B)
       : istFelix ? 'GEHEIME PHASE: Mid Diff' : '';
     text(ph, 192, 23, 5.5, '#ffffff', 'center');
     // Herzen (nur Phase 1)
-    if (B.phase === 'fuesse' || B.phase === 'felix' || B.phase === 'zwischen') {
+    if (['fuesse', 'felix', 'zwischen', 'inhibs', 'reflect', 'klettern'].includes(B.phase)) {
       for (let i = 0; i < B.cfg.herzen; i++) text('♥', 8 + i * 11, 14, 10, i < B.herzen ? '#ff4a6a' : '#4a3a4a');
+    }
+    // Elo-Hell-Wächter: [E]-Hinweis über dem aktuellen Ziel
+    const h = B.eloHinweis && B.eloHinweis();
+    if (h) {
+      const sx = h.x - Welt.kamX, puls = Math.floor(performance.now() / 180) % 2;
+      const w = breite(h.text, 6) + 10;
+      panel(sx - w / 2, h.y - 2, w, 11, puls ? GOLD : '#ffffff');
+      text(h.text, sx, h.y, 6, puls ? GOLD : '#ffffff', 'center', false);
     }
     // Felix ist OOM → [E]-Hinweis über ihm
     if (B.phase === 'felix' && B.felix && B.felix.zustand === 'oom') {

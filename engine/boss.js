@@ -11,7 +11,10 @@ const BossKampf = {
 
   SWIRLY: { WARN: 0.9, AKTIV: 0.35, RADIUS: 11 },
 
-  reset() { this.aktiv = false; this.phase = null; this.swirlies = []; this.geschenke = []; this.smite = null; this.felix = null; this.sphaeren = []; },
+  reset() {
+    this.aktiv = false; this.phase = null; this.swirlies = []; this.geschenke = []; this.smite = null; this.felix = null; this.sphaeren = [];
+    this.elo = null; this.faeuste = []; this.wellen = []; this.briefe = [];
+  },
 
   // Welcher Boss? 'boss' = Grinch-Baron (Kapitel 1), 'eloboss' = Elo-Hell-Wächter (Kapitel 2)
   cfgKey: 'boss',
@@ -20,6 +23,8 @@ const BossKampf = {
     this.cfgKey = key || 'boss';
     this.aktiv = true;
     this.felix = null;
+    this.elo = null;
+    if (this.cfg.typ === 'elo') return this.eloStart();
     this.starteFuesse();
   },
   starteFuesse() {
@@ -39,7 +44,7 @@ const BossKampf = {
     return { a: mitte - w / 2, b: mitte + w / 2 };
   },
   // In Smite- und ff-Phase steht die Figur still
-  sperrtSpieler() { return this.aktiv && this.phase !== 'fuesse' && this.phase !== 'felix'; },
+  sperrtSpieler() { return this.aktiv && !['fuesse', 'felix', 'inhibs', 'reflect', 'klettern'].includes(this.phase); },
 
   zufall(arr) { return arr[Math.floor(Math.random() * arr.length)]; },
 
@@ -47,7 +52,12 @@ const BossKampf = {
     if (!this.aktiv) return;
     const s = Welt.spieler, A = this.cfg.arena;
     this.trefferT = Math.max(0, this.trefferT - dt);
-    s.x = Math.max(A.links * 16 + 8, Math.min(A.rechts * 16 + 8, s.x));
+    const rechts = this.phase === 'klettern' ? (this.cfg.kletterRechts || A.rechts) : A.rechts;
+    s.x = Math.max(A.links * 16 + 8, Math.min(rechts * 16 + 8, s.x));
+    if (this.elo) this.eloT += dt;
+    if (this.phase === 'inhibs') this.updateInhibs(dt);
+    else if (this.phase === 'reflect') this.updateReflect(dt);
+    else if (this.phase === 'klettern') this.updateKlettern(dt);
     if (this.phase === 'fuesse') this.updateFuesse(dt);
     else if (this.phase === 'smite') this.updateSmite(dt);
     else if (this.phase === 'felix') this.updateFelix(dt);
@@ -112,7 +122,7 @@ const BossKampf = {
 
   treffer() {
     const s = Welt.spieler;
-    if (s.unverwundbar > 0 || (this.phase !== 'fuesse' && this.phase !== 'felix')) return;
+    if (s.unverwundbar > 0 || !['fuesse', 'felix', 'inhibs', 'reflect', 'klettern'].includes(this.phase)) return;
     this.herzen--;
     Sound.sfx('aua');
     s.unverwundbar = 1.3;
@@ -122,9 +132,11 @@ const BossKampf = {
       Spiel.zaehle('bossTode');
       Sound.sfx('tod');
       const warFelix = this.phase === 'felix';
+      const eloPhase = this.elo ? this.phase : null;
       this.phase = 'zwischen';
       this.swirlies = []; this.geschenke = []; this.sphaeren = [];
-      if (warFelix) Dialog.start('felix_tod', { danach: () => this.starteFelix(true) });
+      if (eloPhase) { this.eloAufraeumen(); Dialog.start(this.cfg.dialoge.tod, { danach: () => this.eloPhase(eloPhase) }); }
+      else if (warFelix) Dialog.start('felix_tod', { danach: () => this.starteFelix(true) });
       else Dialog.start(this.cfg.dialoge.tod, { danach: () => this.starteFuesse() });
     }
   },
@@ -333,6 +345,251 @@ const BossKampf = {
     m.forEach((zeile, yy) => [...zeile].forEach((ch, xx) => { if (ch === '1') { g.fillStyle = '#ff3a4a'; g.fillRect(x0 + xx * z, y0 + yy * z, z, z); } }));
   },
 
+  // ================= ELO-HELL-WÄCHTER (Kapitel 2) =================
+  //  'inhibs'   : 3 Inhibitoren mit [E] zerstören, dabei Fäusten (weglaufen) und Bodenwellen (springen) ausweichen
+  //  'reflect'  : REPORT-Buchstaben mit [E] zurückschlagen, lila „?“-Pings überspringen
+  //  'klettern' : Fäuste schleudern Felsbrocken hoch → raufklettern → Schwachstelle mit [E] treffen
+  eloStart() {
+    const c = this.cfg;
+    this.elo = {
+      inhibs: c.inhibitoren.map(i => ({ x: i.x * 16 + 8, y: i.y * 16, hp: c.inhibHP, trefferT: 0 })),
+      reflektiert: 0, kletterTreffer: 0, eCd: 0,
+    };
+    this.eloT = 0;
+    this.eloPhase('inhibs');
+  },
+  eloAufraeumen() {
+    Object.assign(this, { faeuste: [], wellen: [], briefe: [] });
+    if (this.phase !== 'klettern') Welt.setzePlattformen([]);
+  },
+  eloPhase(p) {
+    const E = this.elo;
+    this.phase = p;
+    this.herzen = this.cfg.herzen;
+    Welt.spieler.unverwundbar = 1;
+    Object.assign(this, { faeuste: [], wellen: [], briefe: [], faustT: 1.5, welleT: 3, briefT: 1.2 });
+    if (p === 'inhibs') this.bossHP = 100;
+    if (p === 'reflect') this.bossHP = 100 - E.reflektiert * (50 / this.cfg.reflektierenNoetig);
+    if (p === 'klettern') { E.brocken = []; E.brockenT = 0.8; E.brockenIdx = 0; this.bossHP = 50 - E.kletterTreffer * (50 / this.cfg.kletterTreffer); Welt.setzePlattformen([]); }
+  },
+  bodenY() { return Welt.bodenPixel(this.cfg.arena.links); },
+  bossX() { const b = Welt.objekte.find(o => o.typ === 'boss'); return b ? b.px : 21 * 16 + 8; },
+
+  // --- gemeinsame Angriffe: Faust (Telegraph → Einschlag) und Bodenwelle ---
+  updateAngriffe(dt, faustTakt, welleTakt, nurBoden) {
+    const s = Welt.spieler, boden = this.bodenY(), A = this.cfg.arena;
+    const x0 = A.links * 16 + 8, x1 = A.rechts * 16 + 8;
+    if (faustTakt) {
+      this.faustT -= dt;
+      if (this.faustT <= 0) {
+        this.faustT = faustTakt * (0.8 + Math.random() * 0.4);
+        this.faeuste.push({ x: Math.max(x0, Math.min(x1, s.x + (Math.random() - 0.5) * 20)), t: 0, eingeschlagen: false });
+      }
+    }
+    const WARN = this.cfg.faustWarn;
+    for (let i = this.faeuste.length - 1; i >= 0; i--) {
+      const f = this.faeuste[i];
+      f.t += dt;
+      if (!f.eingeschlagen && f.t >= WARN) {
+        f.eingeschlagen = true;
+        UI.wackeln(6); Sound.sfx('rumms'); Welt.effekt('staub', f.x, boden);
+        const amBoden = s.y > boden - 6;
+        if (Math.abs(s.x - f.x) < 20 && (!nurBoden || amBoden)) { this.treffer(); if (!this.elo || !['inhibs', 'reflect', 'klettern'].includes(this.phase)) return true; }
+      }
+      if (f.t > WARN + 0.6) this.faeuste.splice(i, 1);
+    }
+    if (welleTakt) {
+      this.welleT -= dt;
+      if (this.welleT <= 0) { this.welleT = welleTakt * (0.8 + Math.random() * 0.4); this.wellen.push({ x: x1 + 20, t: 0 }); }
+    }
+    for (let i = this.wellen.length - 1; i >= 0; i--) {
+      const w = this.wellen[i];
+      w.t += dt; w.x -= this.cfg.welleTempo * dt;
+      if (Math.abs(s.x - w.x) < 8 && s.y > boden - 10) { this.treffer(); if (!['inhibs', 'reflect', 'klettern'].includes(this.phase)) return true; }
+      if (w.x < x0 - 30) this.wellen.splice(i, 1);
+    }
+    return false;
+  },
+
+  // --- Phase 1: Inhibitoren ---
+  updateInhibs(dt) {
+    const E = this.elo, s = Welt.spieler, c = this.cfg;
+    E.eCd = Math.max(0, E.eCd - dt);
+    E.inhibs.forEach(i => { i.trefferT = Math.max(0, i.trefferT - dt); });
+    if (this.updateAngriffe(dt, c.faustTakt, c.welleTakt, false)) return;
+    const ziel = E.inhibs.find(i => i.hp > 0 && Math.abs(s.x - i.x) < 22 && Math.abs(s.y - i.y) < 30);
+    if (ziel && Input.pressed('act') && E.eCd <= 0) {
+      E.eCd = 0.25; ziel.hp--; ziel.trefferT = 0.25;
+      Sound.sfx('smite'); Welt.effekt('glanz', ziel.x, ziel.y);
+      if (ziel.hp <= 0) { Welt.effekt('lilaflamme', ziel.x, ziel.y); UI.toast('Inhibitor zerstört!', '#9aff9a'); }
+    }
+    const rest = E.inhibs.filter(i => i.hp > 0).length;
+    if (rest === 0) {
+      this.phase = 'zwischen'; this.eloAufraeumen();
+      Dialog.start(c.dialoge.nachInhibs, { danach: () => this.eloPhase('reflect') });
+    }
+  },
+
+  // --- Phase 2: Zurückschlagen ---
+  updateReflect(dt) {
+    const E = this.elo, s = Welt.spieler, c = this.cfg, boden = this.bodenY(), bx = this.bossX();
+    E.eCd = Math.max(0, E.eCd - dt);
+    if (this.updateAngriffe(dt, 0, c.welleTakt * 1.6, true)) return;
+    const tempo = c.briefTempo * (1 + E.reflektiert * 0.12);
+    this.briefT -= dt;
+    if (this.briefT <= 0) {
+      this.briefT = c.briefTakt * (1 - E.reflektiert * 0.06);
+      const ping = Math.random() < c.pingAnteil;
+      this.briefe.push({ x: bx - 26, y: boden - 14, vx: -tempo, ping, zurueck: false, b: ping ? '?' : 'REPOT'[Math.floor(Math.random() * 5)] });
+    }
+    for (let i = this.briefe.length - 1; i >= 0; i--) {
+      const b = this.briefe[i];
+      b.x += b.vx * dt;
+      const dx = b.x - s.x;
+      b.imFenster = !b.zurueck && !b.ping && dx > -4 && dx < 34 && s.y > boden - 30;
+      if (b.imFenster && Input.pressed('act') && E.eCd <= 0) {
+        E.eCd = 0.2; b.zurueck = true; b.vx = Math.abs(b.vx) * 1.6;
+        Sound.sfx('smite'); Welt.effekt('glanz', b.x, b.y + 8);
+      }
+      if (!b.zurueck && Math.abs(dx) < 7 && s.y > b.y - 2) {    // getroffen (nicht drübergesprungen)
+        this.briefe.splice(i, 1); this.treffer();
+        if (this.phase !== 'reflect') return;
+        continue;
+      }
+      if (b.zurueck && b.x >= bx - 20) {
+        this.briefe.splice(i, 1);
+        E.reflektiert++; this.trefferT = 0.5; UI.wackeln(6); Sound.sfx('rumms');
+        this.bossHP = 100 - E.reflektiert * (50 / c.reflektierenNoetig);
+        UI.toast('Zurückgeschlagen! ' + E.reflektiert + '/' + c.reflektierenNoetig, '#9aff9a');
+        if (E.reflektiert >= c.reflektierenNoetig) {
+          this.phase = 'zwischen'; this.eloAufraeumen();
+          Dialog.start(c.dialoge.nachReflect, { danach: () => this.eloPhase('klettern') });
+          return;
+        }
+        continue;
+      }
+      if (b.x < c.arena.links * 16 - 30) this.briefe.splice(i, 1);
+    }
+  },
+
+  // --- Phase 3: Klettern ---
+  updateKlettern(dt) {
+    const E = this.elo, s = Welt.spieler, c = this.cfg, boden = this.bodenY();
+    E.eCd = Math.max(0, E.eCd - dt);
+    if (this.updateAngriffe(dt, 0, c.welleTakt * 1.2, true)) return;
+    // Fäuste schleudern nacheinander die Felsbrocken hoch
+    if (E.brockenIdx < c.brocken.length) {
+      E.brockenT -= dt;
+      if (E.brockenT <= 0) {
+        const b = c.brocken[E.brockenIdx++];
+        const p = { x: b.x * 16, y: b.y * 16, w: b.w * 16 };   // b.x = linke Kachel-Spalte
+        E.brocken.push(p);
+        Welt.setzePlattformen(E.brocken.slice());
+        Welt.effekt('staub', p.x + p.w / 2, boden); Sound.sfx('rumms'); UI.wackeln(4);
+        E.brockenT = c.brockenTakt;
+      }
+    }
+    const sp = this.schwachstelle();
+    E.nahSchwach = Math.abs(s.x - sp.x) < 30 && Math.abs((s.y - 12) - sp.y) < 26;
+    if (E.nahSchwach && Input.pressed('act') && E.eCd <= 0) {
+      E.eCd = 0.5;
+      E.kletterTreffer++; this.trefferT = 0.6; UI.wackeln(10);
+      Sound.sfx('smite'); Welt.effekt('lilaflamme', sp.x, sp.y + 20);
+      this.bossHP = 50 - E.kletterTreffer * (50 / c.kletterTreffer);
+      if (E.kletterTreffer >= c.kletterTreffer) {
+        this.phase = 'zwischen'; this.eloAufraeumen(); Welt.setzePlattformen([]);
+        this.bossHP = 1;
+        Dialog.start(c.dialoge.sieg);
+        return;
+      }
+      // Brocken zerbröseln, alles von vorn (schneller)
+      UI.toast('Volltreffer! ' + E.kletterTreffer + '/' + c.kletterTreffer + ' – die Brocken zerbröseln!', '#9aff9a');
+      E.brocken.forEach(p => Welt.effekt('staub', p.x + p.w / 2, p.y));
+      E.brocken = []; E.brockenIdx = 0; E.brockenT = 1.2;
+      Welt.setzePlattformen([]);
+    }
+  },
+  schwachstelle() { return { x: this.bossX() - 26, y: this.bodenY() - 62 }; },
+
+  // Hinweis „[E]“ über dem aktuellen Ziel (für die Anzeige)
+  eloHinweis() {
+    if (!this.elo) return null;
+    const s = Welt.spieler, E = this.elo;
+    if (this.phase === 'inhibs') {
+      const i = E.inhibs.find(i => i.hp > 0 && Math.abs(s.x - i.x) < 22 && Math.abs(s.y - i.y) < 30);
+      return i ? { x: i.x, y: i.y - 40, text: '[E] Zerstören' } : null;
+    }
+    if (this.phase === 'reflect') {
+      const b = this.briefe.find(b => b.imFenster);
+      return b ? { x: b.x, y: b.y - 16, text: '[E] ZURÜCK!' } : null;
+    }
+    if (this.phase === 'klettern' && E.nahSchwach) { const sp = this.schwachstelle(); return { x: sp.x, y: sp.y - 20, text: '[E] SCHWACHSTELLE!' }; }
+    return null;
+  },
+
+  // --- Zeichnen der Elo-Phasen ---
+  malElo(g) {
+    const E = this.elo, c = this.cfg, boden = this.bodenY(), zeit = performance.now() / 1000;
+    const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    const bx = this.bossX();
+    // Inhibitoren + Schild
+    const lebend = E.inhibs.filter(i => i.hp > 0);
+    if (lebend.length && this.phase !== 'reflect' && this.phase !== 'klettern') {
+      g.fillStyle = `rgba(90,200,255,${0.18 + 0.08 * Math.sin(zeit * 4)})`;
+      g.beginPath(); g.arc(bx, boden - 40, 46, 0, Math.PI * 2); g.fill();
+    }
+    E.inhibs.forEach(i => {
+      r(i.x - 8, i.y - 6, 16, 6, '#3a3a52');
+      if (i.hp <= 0) { r(i.x - 4, i.y - 10, 8, 4, '#4a3a6a'); return; }
+      if (this.phase === 'inhibs') {   // Energiestrahl zum Boss
+        g.strokeStyle = `rgba(150,220,255,${0.3 + 0.2 * Math.sin(zeit * 8)})`; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(i.x, i.y - 20); g.lineTo(bx, boden - 40); g.stroke();
+      }
+      const p = 1 + Math.sin(zeit * 3 + i.x) * 1.5, flash = i.trefferT > 0;
+      for (let k = 0; k < 18; k++) {
+        const w = Math.round((k < 9 ? k : 18 - k) * 0.8) + 1;
+        r(i.x - w, i.y - 26 - p + k, w * 2, 1, flash ? '#ffffff' : k < 6 ? '#e0c8ff' : k < 12 ? '#b070ff' : '#6a30b0');
+      }
+      for (let k = 0; k < c.inhibHP; k++) r(i.x - 7 + k * 5, i.y - 34, 4, 2, k < i.hp ? '#ff6a9a' : '#3a2a3a');
+    });
+    // Felsbrocken (Phase 3)
+    (E.brocken || []).forEach(p => {
+      r(p.x, p.y, p.w, 7, '#5a4a5a'); r(p.x, p.y, p.w, 2, '#8a7a8a'); r(p.x + 3, p.y + 7, p.w - 6, 3, '#3a2e3a');
+      g.fillStyle = 'rgba(200,120,255,0.25)'; g.fillRect(p.x, p.y + 10, p.w, 3);
+    });
+    if (this.phase === 'klettern') {   // leuchtende Schwachstelle an der Stirn
+      const sp = this.schwachstelle(), puls = 0.5 + 0.5 * Math.sin(zeit * 6);
+      g.fillStyle = `rgba(255,220,80,${0.3 + puls * 0.3})`; g.fillRect(sp.x - 9, sp.y - 9, 18, 18);
+      r(sp.x - 4, sp.y - 4, 8, 8, '#ffd24a'); r(sp.x - 2, sp.y - 2, 4, 4, '#ffffff');
+    }
+    // Fäuste
+    (this.faeuste || []).forEach(f => {
+      const WARN = c.faustWarn;
+      if (f.t < WARN) {
+        const q = f.t / WARN;
+        g.fillStyle = `rgba(255,60,60,${0.15 + q * 0.35})`; g.fillRect(Math.round(f.x - 20), 0, 40, boden);
+        g.fillStyle = `rgba(255,60,60,${0.5 + q * 0.5})`; g.fillRect(Math.round(f.x - 20), boden - 3, 40, 3);
+        if (Math.floor(zeit * 10) % 2) r(f.x - 1, boden - 30, 3, 14, '#ff4a4a');
+      }
+      const y = f.t < WARN ? -60 + (f.t / WARN) * 20 : Math.min(boden - 30, -40 + (f.t - WARN) * 2000);
+      r(f.x - 16, y, 32, 30, '#150d1c'); r(f.x - 15, y + 1, 30, 28, '#661828');
+      for (let k = 0; k < 4; k++) r(f.x - 13 + k * 7, y + 22, 5, 6, '#8a2838');
+    });
+    // Bodenwellen
+    (this.wellen || []).forEach(w => {
+      for (let k = 0; k < 4; k++) r(w.x - 6 + k * 3, boden - 4 - (k % 2) * 4, 3, 4 + (k % 2) * 4, k % 2 ? '#ff6a4a' : '#c03a5a');
+      g.fillStyle = 'rgba(255,100,80,0.25)'; g.fillRect(Math.round(w.x - 8), boden - 12, 16, 12);
+    });
+    // Buchstaben (Phase 2)
+    (this.briefe || []).forEach(b => {
+      if (b.imFenster) { g.fillStyle = 'rgba(255,220,80,0.4)'; g.fillRect(Math.round(b.x - 10), b.y - 2, 20, 18); }
+      g.save();
+      if (b.ping) { r(b.x - 7, b.y - 1, 14, 17, '#150d1c'); r(b.x - 6, b.y, 12, 15, '#7a3ab0'); }
+      this.malBuchstabe(g, { x: b.x, buchstabe: b.b }, b.y + 15);
+      g.restore();
+    });
+  },
+
   sieg() {
     this.phase = 'sieg';
     this.bossHP = 0;
@@ -345,7 +602,8 @@ const BossKampf = {
     const A = this.cfg.arena, s = Welt.spieler, boden = Welt.bodenPixel(A.links);
     const farbe = this.cfg.wandFarbe || '200,80,255';
     const zeit = performance.now() / 1000;
-    const waende = [A.links * 16 - 1, A.rechts * 16 + 14];
+    const rechts = this.phase === 'klettern' ? (this.cfg.kletterRechts || A.rechts) : A.rechts;
+    const waende = [A.links * 16 - 1, rechts * 16 + 14];
     g.save(); g.translate(-Math.round(kam), 0);
     waende.forEach((wx, i) => {
       const nah = Math.max(0, 1 - Math.abs(s.x - wx) / 40);       // leuchtet stärker, wenn man davor steht
@@ -365,6 +623,7 @@ const BossKampf = {
   malWelt(g, kam) {
     if (!this.aktiv) return;
     this.malWaende(g, kam);
+    if (this.elo) { g.save(); g.translate(-Math.round(kam), 0); this.malElo(g); g.restore(); }
     if (this.felix && (this.phase === 'felix' || this.phase === 'zwischen')) {
       g.save(); g.translate(-Math.round(kam), 0); this.malFelix(g); g.restore();
     }

@@ -24,38 +24,34 @@ DATA.quests.k2q9 = { titel: 'Raus aus der Elo-Hölle', schritte: ['Besiege den E
 //  Bosskampf: Elo-Hell-Wächter (gleiche Technik wie der Grinch-Baron)
 // ---------------------------------------------------------------------
 DATA.eloboss = {
+  typ: 'elo',                         // eigener Kampfablauf (engine/boss.js → „ELO-HELL-WÄCHTER“)
   name: 'ELO-HELL-WÄCHTER',
   arena: { links: 2, rechts: 17 },
+  kletterRechts: 18,                  // in Phase 3 darf man etwas näher an den Boss
   herzen: 3,
   wandFarbe: '90,200,255',
   musik: 'eloboss',
-  dialoge: { nachFuesse: 'k2_elo_flame', nachSmite: 'k2_elo_sieg', tod: 'k2_elo_tod' },
-  phasen: ['Phase 1: Tilt-Welle', 'Phase 3: Team-Finisher', ''],
-  fuesse: {
-    dauer: 20,
-    swirlyTakt: 0.75,
-    geschenkTakt: 1.0,
-    geschenkWarn: 0.8,
-    buchstaben: ['R', 'E', 'P', 'O', 'T', '?'],   // fallende REPORT-Buchstaben statt Geschenke
-    rufe: [
-      'Marian (Voice): Watch your feet!',
-      'David (Voice): Die Buchstaben fallen nach einem Muster. Glaub ich.',
-      'Julia (Voice): Ich bin wach. Ich bin wach!',
-      'Patze (Voice): Soll ich all in? Ich geh all in.',
-      'xX_NeuHier_Xx (Voice): ?',
-      'Coach Timo (Voice): Einfach nicht getroffen werden! Kostet 200 Euro.',
-    ],
-  },
-  smite: {
-    titel: 'TEAM-FINISHER!',
-    treffer: 1,
-    tempo: [1.0],
-    zone: 0.24,
-    zoneDavid: 0.34,
-    hpStart: 30,
-    erfolg: ['TEAM-FINISHER!'],
-    fehlschlag: ['Zu früh! Patze war schon all in.', 'Daneben! Julia hat kurz geblinzelt.', 'Verpasst! Marian hat „Bloodlust“ zu früh gerufen.', 'Daneben, {player}! Nochmal!'],
-  },
+  dialoge: { nachInhibs: 'k2_elo_flame', nachReflect: 'k2_elo_klettern', sieg: 'k2_elo_sieg', tod: 'k2_elo_tod' },
+  phasenText: { inhibs: 'Phase 1: Inhibitoren zerstören', reflect: 'Phase 2: REPORT zurückschlagen', klettern: 'Phase 3: Hochklettern!' },
+
+  // Phase 1: Inhibitoren (x/y = Kachel, auf der sie stehen) – je [E]-Schlag 1 Schaden
+  inhibitoren: [{ x: 4, y: 11 }, { x: 8, y: 8 }, { x: 12, y: 5 }],
+  inhibHP: 3,
+  faustTakt: 2.4,       // alle x Sekunden eine Faust (rote Zone = weglaufen)
+  faustWarn: 1.0,       // so lange ist die rote Zone zu sehen
+  welleTakt: 3.5,       // Bodenwelle (drüberspringen)
+  welleTempo: 110,
+
+  // Phase 2: Zurückschlagen
+  briefTempo: 105,
+  briefTakt: 1.7,
+  pingAnteil: 0.25,     // Anteil lila „?“-Pings (nicht zurückschlagbar → springen)
+  reflektierenNoetig: 5,
+
+  // Phase 3: Klettern – Felsbrocken (x = linke Spalte, y = Zeile, w = Breite in Kacheln)
+  brocken: [{ x: 13, y: 9, w: 2 }, { x: 15, y: 8, w: 2 }, { x: 17, y: 7, w: 2 }],
+  brockenTakt: 0.9,
+  kletterTreffer: 3,
 };
 
 Object.assign(DATA.dialoge, {
@@ -156,76 +152,55 @@ Object.assign(DATA.dialoge, {
     ],
     nein: [{ s: 'elowaechter', t: 'Feigling. Ich warte. Ich hab Zeit. Ewig.' }],
     kampf: [
-      { s: 'elowaechter', t: 'TILT-WELLE!' },
-      { s: 'erzaehler', t: 'PHASE 1: Pinke Swirlies → springen. Schatten am Boden → da fällt ein REPORT-Buchstabe, weglaufen! 3 Herzen.' },
+      { s: 'elowaechter', t: 'Ich bin unverwundbar! Drei Inhibitoren speisen meinen Schild!' },
+      { s: 'erzaehler', t: 'PHASE 1: Lauf zu den drei Inhibitoren und zerstör sie mit [E] (je 3 Schläge). Rote Zone = Faust kommt → weglaufen! Bodenwelle → springen! 3 Herzen.' },
       { aktion: 'bosskampf', boss: 'eloboss' },
     ],
   },
   k2_elo_tod: {
     start: [
       { lp: -10 },
-      { s: 'elowaechter', t: ['Abstieg! ... Nur Spaß. Abstiegsschutz. Nochmal.', 'gg ez. Report: Tilt.', 'Getötet von einem Buchstaben. Peinlich.'] },
-      { s: 'erzaehler', t: 'Respawn! Phase 1 startet neu.' },
+      { s: 'elowaechter', t: ['Abstieg! ... Nur Spaß. Abstiegsschutz. Nochmal.', 'gg ez. Report: Tilt.', 'Von einer Faust getroffen. In Diamant. Peinlich.'] },
+      { s: 'erzaehler', t: 'Respawn! Die Phase startet neu – dein Fortschritt bleibt.' },
     ],
   },
-  // Phase 2: Chat-Flame (Dialog)
+  // Nach Phase 1: kurzer Chat-Flame, dann Phase 2
   k2_elo_flame: {
     start: [
-      { s: 'elowaechter', t: 'Du hast die Tilt-Welle überlebt?! Dann eben ... DER CHAT!' },
-      { go: 'r1' },
-    ],
-    r1: [
-      { s: 'elowaechter', t: '[All] Elo-Hell-Wächter: ihr seid alle Eisen. uninstall. ez.', wahl: [
-        { t: '/all Du bist selber Eisen!', go: 'r1_f' },
-        { t: '? ? ? ? ?', go: 'r1_p' },
-        { t: '/mute all', go: 'r2' },
+      { s: 'elowaechter', t: 'MEIN SCHILD?! ... Na warte. [All] Elo-Hell-Wächter: ihr seid alle Eisen. uninstall.', wahl: [
+        { t: '/all Du bist selber Eisen!', go: 'flame' },
+        { t: '/mute all', go: 'mute' },
       ] },
     ],
-    r1_f: [{ zaehle: 'flameFehler' }, { s: 'erzaehler', t: 'Der Wächter wächst. Flame füttert ihn.' }, { s: 'elowaechter', t: 'HAHA! Mehr! MEHR!', go: 'r1' }],
-    r1_p: [{ zaehle: 'flameFehler' }, { s: 'elowaechter', t: '? ? ? ? ? ? ? ? ? ? ? ? ? ? ?', go: 'r1' }],
-    r2: [
-      { s: 'erzaehler', t: '/mute all. Stille. Der Wächter schrumpft ein Stück.', go: 'r2f' },
+    flame: [{ zaehle: 'flameFehler' }, { s: 'elowaechter', t: 'HAHA! Flame füttert mich! Ich schreibe dir jetzt PERSÖNLICH.', go: 'phase2' }],
+    mute: [{ s: 'erzaehler', t: '/mute all. Er kann dich nicht mehr flamen. Also wirft er die Buchstaben jetzt eben persönlich.', go: 'phase2' }],
+    phase2: [
+      { s: 'erzaehler', t: 'PHASE 2: Er wirft REPORT-Buchstaben. Leuchtet einer gelb → [E] und zurückschlagen! Lila „?“-Pings kann man nicht zurückschlagen → drüberspringen. 5 Treffer.' },
     ],
-    r2f: [
-      { s: 'elowaechter', t: 'Ha! Ich hab einen Zweitaccount! [All] EloHell2: ihr seid trotzdem schlecht.', wahl: [
-        { t: 'Ihn im Flüsterchat beleidigen.', go: 'r2_f' },
-        { t: 'Melden und weiterspielen.', go: 'r3' },
-        { t: 'Das Spiel verlassen.', go: 'r2_g' },
-      ] },
+  },
+  // Nach Phase 2: er bricht ein, Phase 3
+  k2_elo_klettern: {
+    start: [
+      { s: 'elowaechter', t: 'MEINE EIGENEN REPORTS?! ... Ich wurde ... gemeldet?!' },
+      { s: 'erzaehler', t: 'Der Wächter sackt zusammen. Seine Fäuste reißen Felsbrocken aus dem Boden – und die bleiben in der Luft hängen.' },
+      { s: 'erzaehler', t: 'PHASE 3: Kletter über die Brocken nach oben und triff die leuchtende Schwachstelle an seiner Stirn mit [E]. 3 Treffer. Bodenwellen → auf den Brocken bist du sicher.' },
     ],
-    r2_f: [{ zaehle: 'flameFehler' }, { s: 'elowaechter', t: 'Flüsterchat! Mein Lieblingschat! Ich werde stärker!', go: 'r2f' }],
-    r2_g: [{ zaehle: 'flameFehler' }, { s: 'elowaechter', t: 'Verlassen? Dann bleibst du für immer in Eisen. Willst du das?', go: 'r2f' }],
-    r3: [
-      { s: 'erzaehler', t: 'Gemeldet. Weitergespielt. Der Wächter zuckt.', go: 'r3f' },
-    ],
-    r3f: [
-      { s: 'elowaechter', t: 'Okay. Letzte Chance. Ihr solltet ... ff15.', wahl: [
-        { t: 'Okay, ff.', go: 'r3_f' },
-        { t: 'Was heißt ff?', go: 'r3_g' },
-        { t: 'Niemals. Wir spielen das aus.', go: 'finisher' },
-      ] },
-    ],
-    r3_f: [{ zaehle: 'flameFehler' }, { s: 'elowaechter', t: 'Abstimmung ... äh, du bist allein. Gescheitert. Trotzdem falsch.', go: 'r3f' }],
-    r3_g: [{ s: 'coachtimo', t: '*irgendwo* Das frag ICH immer! 200 Euro!', go: 'r3f' }],
-    finisher: [
-      { s: 'elowaechter', t: 'Ihr ... ignoriert mich? Ihr flamet nicht zurück? Ihr habt ... SPASS?! Mein Tilt ... schwindet ...' },
-      { s: 'erzaehler', t: 'Der Wächter ist bei 1 HP. Zeit für den TEAM-FINISHER!' },
+  },
+  k2_elo_sieg: {
+    start: [
+      { s: 'erzaehler', t: 'Der dritte Treffer sitzt. Der Wächter wankt – und plötzlich ist das ganze Team da.' },
       { setze: 'elo_team' },
       { wennNichtFigur: 'david', effekt: 'teleport', bei: 'david' },
       { wennNichtFigur: 'marian', effekt: 'teleport', bei: 'marian' },
       { wennNichtFigur: 'julia', effekt: 'teleport', bei: 'julia' },
       { wennNichtFigur: 'patze', effekt: 'teleport', bei: 'patze' },
       { effekt: 'lilaflamme', bei: 'felix' },
-      { s: 'felix', t: 'Smurfen ist langweilig, wenn es klappt. Ich bin dabei.' },
-      { wennNichtFigur: 'david', s: 'david', t: 'Gank-Winkel: perfekt. Rein rechnerisch jetzt.' },
+      { s: 'felix', t: 'Smurfen ist langweilig, wenn es klappt. Letzter Schlag – zusammen!' },
+      { wennNichtFigur: 'david', s: 'david', t: 'Gank-Winkel: perfekt.' },
       { wennNichtFigur: 'marian', s: 'marian', t: 'BLOODLUST ON PULL!' },
-      { wennNichtFigur: 'julia', s: 'julia', t: 'Ich attache mich an den Finisher. Los!' },
+      { wennNichtFigur: 'julia', s: 'julia', t: 'Ich bin wach. Ich bin SO wach.' },
       { wennNichtFigur: 'patze', s: 'patze', t: 'ALL IN! Diesmal mit Erlaubnis!' },
-      { s: 'erzaehler', t: 'PHASE 3 – TEAM-FINISHER: Drück [E], wenn der Marker im grünen Bereich ist!' },
-    ],
-  },
-  k2_elo_sieg: {
-    start: [
+      { effekt: 'goldsaeule', bei: 21 },
       { s: 'erzaehler', t: '*TEAM-FINISHER!* Alle treffen gleichzeitig. Der Elo-Hell-Wächter zerfällt in tausend graue LP.' },
       { s: 'elowaechter', t: 'Ich ... war nur ... ein Mechanismus ... um euch ... den Spaß zu verbieten ...' },
       { aktion: 'bossSieg' },
@@ -297,7 +272,11 @@ Object.assign(DATA.gebiete, {
     beimBetreten: 'k2_diamant_intro',
     spawns: { links: { x: 3 } },
     karte: [
-      '', '', '', '', '', '', '', '', '', '', '',
+      '', '', '', '', '',
+      '...........PPP',
+      '', '',
+      '.......PPP',
+      '', '',
       '##############################',
       '==============================',
     ],

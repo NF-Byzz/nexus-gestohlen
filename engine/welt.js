@@ -17,6 +17,8 @@ const Welt = (() => {
   let def = null, gebietId = null, karte = [], B = 0, H = 0, kachelBild = null;
   let objekte = [], kamX = 0, zeit = 0;
   let raetselStand = {};
+  // Plattformen, die zur Laufzeit entstehen (z. B. im Bosskampf): { x, y, w } in Pixeln, von unten durchspringbar
+  let dynPlattformen = [];
   let sterne = [], flocken = [];
   let ziel = null;
 
@@ -69,6 +71,7 @@ const Welt = (() => {
     kachelBild = kachelnRendern();
     raetselStand = {};
     effekte.length = 0;
+    dynPlattformen = [];
     objekte = (def.objekte || []).map((o, i) => {
       const e = Object.assign({}, o);
       e.px = o.x * T + 8;
@@ -205,6 +208,12 @@ const Welt = (() => {
       const ty = Math.floor((y - 0.001) / T);
       if (altY <= ty * T + 0.001) {
         for (let tx = tx0; tx <= tx1; tx++) if (kachel(tx, ty) === 'P') return true;
+      }
+    }
+    // Plattformen aus dem Bosskampf (nur von oben)
+    if (altY !== undefined && y > altY) {
+      for (const p of dynPlattformen) {
+        if (altY <= p.y + 0.001 && y > p.y && r > p.x && l < p.x + p.w) return true;
       }
     }
     // Geschlossene Tore
@@ -1434,6 +1443,7 @@ const Welt = (() => {
     get gebietId() { return gebietId; },
     get kamX() { return kamX; },
     bodenPixel: tx => bodenZeile(tx) * T,
+    setzePlattformen: liste => { dynPlattformen = liste || []; },
     get objekte() { return objekte; },
     zielName,
     VW, VH,
