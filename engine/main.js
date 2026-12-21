@@ -415,9 +415,9 @@ const Spiel = {
     const dt = Math.min(1 / 30, (jetzt - letzte) / 1000);
     letzte = jetzt;
     zeit += dt;
-    Input.update();
-    update(dt);
-    render();
+    // Ein Fehler in einem Frame darf nie das ganze Spiel einfrieren: melden und weiterlaufen
+    try { Input.update(); update(dt); render(); }
+    catch (e) { console.error('Fehler im Frame:', e); if (!schleife.gemeldet) { schleife.gemeldet = true; UI.toast('Interner Fehler – Spiel läuft weiter. (F12 → Konsole)', '#ff9a9a'); } }
     requestAnimationFrame(schleife);
   }
   requestAnimationFrame(schleife);

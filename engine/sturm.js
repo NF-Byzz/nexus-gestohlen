@@ -164,13 +164,15 @@ const Sturm = (() => {
       for (let i = 0; i < 2; i++) k.pings.push({ x: s.x + (i ? 1 : -1) * (6 + Math.random() * 30), y: -10, t: 0, z: zeichen[Math.floor(Math.random() * zeichen.length)] });
     }
     for (let i = k.pings.length - 1; i >= 0; i--) {
-      const p = k.pings[i]; p.t += dt;
+      const p = k.pings[i]; if (!p) continue;   // Liste kann beim Respawn geleert werden
+      p.t += dt;
       if (p.t > 0.9) p.y += 260 * dt;
       if (p.y > by - 24 && p.y < by && Math.abs(p.x - s.x) < 10 && s.y > by - 26) { k.pings.splice(i, 1); treffer(); continue; }
       if (p.y >= by) { Welt.effekt('staub', p.x, by); k.pings.splice(i, 1); }
     }
     for (let i = k.schuesse.length - 1; i >= 0; i--) {
-      const p = k.schuesse[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const p = k.schuesse[i]; if (!p) continue;
+      p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (Math.abs(p.x - s.x) < 6 && p.y > s.y - 22 && p.y < s.y) { k.schuesse.splice(i, 1); treffer(); continue; }
       if (p.t > 6 || p.y > by) k.schuesse.splice(i, 1);
     }

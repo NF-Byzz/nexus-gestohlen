@@ -145,7 +145,8 @@ const Eskorte = (() => {
       }
     }
     for (let i = st.wellen.length - 1; i >= 0; i--) {
-      const w = st.wellen[i]; w.t += dt; w.x += w.dir * 150 * dt;
+      const w = st.wellen[i]; if (!w) continue;
+      w.t += dt; w.x += w.dir * 150 * dt;
       if (Math.abs(w.x - s.x) < 9 && s.y > by - 12) treffer();
       if (w.x < x0 - 40 || w.x > x1 + 40) st.wellen.splice(i, 1);
     }
@@ -205,7 +206,8 @@ const Eskorte = (() => {
     }
     // feindliche Schüsse
     for (let i = st.feindSchuesse.length - 1; i >= 0; i--) {
-      const p = st.feindSchuesse[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const p = st.feindSchuesse[i]; if (!p) continue;   // Liste kann beim Respawn geleert werden
+      p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (Math.abs(p.x - s.x) < 6 && p.y > s.y - 22 && p.y < s.y) { st.feindSchuesse.splice(i, 1); treffer(); continue; }
       if (p.t > 4 || p.y > by + 10) st.feindSchuesse.splice(i, 1);
     }
