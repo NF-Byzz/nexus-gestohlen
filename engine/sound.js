@@ -141,6 +141,12 @@ const Sound = (() => {
     faehigkeit: () => gleiten(300, 900, 0.18, 'triangle', 0.08),
     tor: () => folge(['C4', 'G4', 'C5'], 0.1, 'triangle', 0.1),
     rumms: () => { gleiten(160, 40, 0.3, 'sine', 0.2); rauschen(0.2, 0.08); },
+    knall: () => { gleiten(220, 30, 0.6, 'sine', 0.3); rauschen(0.6, 0.25); },
+    zeitreise: () => { gleiten(80, 2000, 2.0, 'sawtooth', 0.05); gleiten(120, 1600, 2.0, 'square', 0.03); rauschen(2.2, 0.04); },
+    chor: () => { ['C5', 'E5', 'G5', 'C6'].forEach((n, i) => ton(frequenz(n), ctx.currentTime + i * 0.05, 1.6, 'sine', 0.05, sfxBus)); },
+    karte: () => gleiten(500, 900, 0.08, 'triangle', 0.06),
+    legendaer: () => folge(['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'], 0.09, 'square', 0.06),
+    staub: () => folge(['E4', 'C4'], 0.1, 'triangle', 0.06),
   };
   function sfx(name) { if (ctx && EFFEKTE[name]) EFFEKTE[name](); }
 

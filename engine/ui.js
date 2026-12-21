@@ -406,8 +406,17 @@ const UI = (() => {
   }
 
   // ---------------- Overlays: Inventar, Questlog, Pause ----------------
-  function oeffne(name) { overlay = name; overlaySel = 0; if (name === 'karten') kartenStart(); }
+  // Zusätzliche Overlays (Mini-Spiele aus eigenen Dateien): UI.registriere('name', { start, update, mal })
+  const extra = {};
+  function registriere(name, def) { extra[name] = def; }
+  function oeffne(name, arg) {
+    overlay = name; overlaySel = 0;
+    if (name === 'karten') kartenStart();
+    if (extra[name] && extra[name].start) extra[name].start(arg);
+  }
+  function schliessen() { overlay = null; }
   function overlayUpdate(dt) {
+    if (extra[overlay]) return extra[overlay].update(dt || 1 / 60);
     if (overlay === 'karten') return kartenUpdate(dt || 1 / 60);
     if (overlay === 'schloss') return schlossUpdate(dt || 1 / 60);
     if (overlay === 'inventar') {
@@ -751,19 +760,23 @@ const UI = (() => {
     if (szene === 'auswahl') return malAuswahl();
     if (szene === 'ende') return malEnde();
     malBlasen();
-    if (!overlay && !Dialog.cur) { malHUD(); malBossUI(); }
+    if (!overlay && !Dialog.cur && !Spiel.zr) { malHUD(); malBossUI(); }
     malDialog();
     malToasts();
     if (overlay === 'inventar') malInventar();
     if (overlay === 'questlog') malQuestlog();
     if (overlay === 'pause') malPause();
     if (overlay === 'karten') malKarten();
+    if (extra[overlay]) extra[overlay].mal();
     if (overlay === 'schloss') malSchlossUI();
   }
 
   return {
     setze, mal, update, blase, hatBlase, toast, zeigeGebiet, wackeln, wackelOffset,
-    oeffne, oeffneSchloss, overlayUpdate, titelUpdate, auswahlUpdate, endeUpdate, endeStart,
+    oeffne, oeffneSchloss, overlayUpdate, registriere, schliessen,
+    // Zeichen-Helfer für Mini-Spiele in eigenen Dateien
+    h: { text: (...a) => text(...a), panel: (...a) => panel(...a), bild: (...a) => bild(...a), umbrechen: (...a) => umbrechen(...a),
+      breite: (...a) => breite(...a), X: v => X(v), Y: v => Y(v), get S() { return S; }, get M() { return M; }, GOLD }, titelUpdate, auswahlUpdate, endeUpdate, endeStart,
     get overlay() { return overlay; },
   };
 })();

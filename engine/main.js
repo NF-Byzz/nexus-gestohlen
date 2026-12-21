@@ -74,6 +74,25 @@ const Spiel = {
     if (sofort) { laden(); this.fade = { t: 0.35, phase: 'ein' }; return; }
     this.fade = { t: 0, phase: 'aus', danach: laden };
   },
+  // ---------------- Zeitreise (Zeitstrudel-Animation + Gebietswechsel) ----------------
+  // { aktion: 'zeitreise', zu: 'k3_taverne', spawn: 'start' }
+  zr: null,
+  zeitreise(zu, spawn) {
+    this.zr = { t: 0, zu, spawn, geladen: false };
+    Sound.sfx('zeitreise');
+  },
+  updateZeitreise(dt) {
+    const zr = this.zr;
+    zr.t += dt;
+    if (!zr.geladen && zr.t >= 2.0) {
+      zr.geladen = true;
+      this.wechsleGebiet(zr.zu, zr.spawn, true);
+      this.fade = null;
+      Sound.sfx('knall');
+    }
+    if (zr.t >= 2.9) this.zr = null;
+  },
+
   updateFade(dt) {
     const f = this.fade;
     if (f.phase === 'aus') {
@@ -179,6 +198,7 @@ const Spiel = {
     L(st.nimm).forEach(i => this.nimm(i));
     L(st.zaehle).forEach(z => this.zaehle(z));
     if (st.lp) this.lpAendern(st.lp);           // { lp: 20 }
+    if (st.ton) Sound.sfx(st.ton);               // { ton: 'chor' }
     if (st.aufstieg) this.aufsteigen();          // { aufstieg: true }
     // { effekt: 'lilaflamme', bei: 21 }  bei = Kachel-Spalte, Objekt-id oder 'spieler'
     if (st.effekt) {
@@ -224,6 +244,9 @@ const Spiel = {
       bosskampf: () => BossKampf.start(st.boss),   // { aktion: 'bosskampf', boss: 'eloboss' }
       bossSieg: () => BossKampf.sieg(),
       felixKampf: () => BossKampf.starteFelix(),
+      zeitreise: () => this.zeitreise(st.zu, st.spawn),
+      packopening: () => UI.oeffne('packs', st),     // { aktion: 'packopening', danach: 'dialogId' }
+      kartenduell: () => UI.oeffne('duell', st),     // { aktion: 'kartenduell', duell: 'timo', sieg: 'dialogId', niederlage: 'dialogId' }
       kartenspiel: () => UI.oeffne('karten'),
       // { aktion: 'spawn', spawn: 'ueberGraben' } – mit Überblendung an einen Spawn im selben Gebiet
       spawn: () => this.wechsleGebiet(this.gebietId, st.spawn),
@@ -282,6 +305,7 @@ const Spiel = {
       case 'spiel':
         Spiel.stats.spielzeit = (Spiel.stats.spielzeit || 0) + dt;
         UI.update(dt);
+        if (Spiel.zr) { Spiel.updateZeitreise(dt); Welt.update(dt, true); break; }
         if (Spiel.fade) { Spiel.updateFade(dt); Welt.update(dt, true); break; }
         if (UI.overlay) { UI.overlayUpdate(dt); break; }
         if (Dialog.aktiv) { Dialog.update(dt); Welt.update(dt, true); break; }
@@ -294,9 +318,57 @@ const Spiel = {
     }
   }
 
+  // Zeitstrudel: Bild dreht und zoomt sich in einen Strudel, dann weißer Blitz
+  const strudelBuf = document.createElement('canvas');
+  strudelBuf.width = 384; strudelBuf.height = 208;
+  const SG = strudelBuf.getContext('2d');
+  function malZeitstrudel(zr) {
+    const t = zr.t;
+    if (t < 2.0) {
+      const p = t / 2.0;
+      SG.clearRect(0, 0, 384, 208); SG.drawImage(buf, 0, 0);
+      G.fillStyle = '#0a0418'; G.fillRect(0, 0, 384, 208);
+      // Szene dreht sich und wird in die Mitte gezogen
+      G.save();
+      G.translate(192, 104);
+      G.rotate(p * p * 4);
+      const sk = 1 - p * 0.7;
+      G.scale(sk, sk);
+      G.globalAlpha = 1 - p * 0.5;
+      G.drawImage(strudelBuf, -192, -104);
+      G.restore();
+      G.globalAlpha = 1;
+      // Tunnelringe, die nach innen laufen
+      for (let k = 0; k < 6; k++) {
+        const r = ((k * 40 - t * 120) % 240 + 240) % 240;
+        G.strokeStyle = `rgba(${k % 2 ? '120,220,255' : '220,140,255'},${Math.min(1, p * 2) * (r / 240)})`;
+        G.lineWidth = 2;
+        G.beginPath(); G.ellipse(192, 104, r, r * 0.6, t * 2, 0, Math.PI * 2); G.stroke();
+      }
+      // Drei leuchtende Spiralarme
+      const farben = ['#d890ff', '#7ad8ff', '#ffd24a'];
+      for (let a = 0; a < 3; a++) for (let k = 0; k < 40; k++) {
+        const r = ((k * 6 - t * 90) % 240 + 240) % 240;
+        const w = a * Math.PI * 2 / 3 + k * 0.22 + t * 5;
+        G.globalAlpha = Math.min(1, p * 3) * (0.3 + 0.7 * r / 240);
+        G.fillStyle = farben[a];
+        G.fillRect(Math.round(192 + Math.cos(w) * r) - 1, Math.round(104 + Math.sin(w) * r * 0.6) - 1, 3, 3);
+      }
+      G.globalAlpha = 1;
+      // Die eigene Figur wird drehend ins Zentrum gesogen
+      const fr = Sprites.figur(Spiel.figur, Spiel.figurDef()).sprung.r;
+      G.save(); G.translate(192, 104); G.rotate(t * 10); const ps = Math.max(0.05, 1.6 * (1 - p)); G.scale(ps, ps);
+      G.drawImage(fr, -9, -13); G.restore();
+      if (t > 1.5) { G.fillStyle = `rgba(255,255,255,${(t - 1.5) / 0.5})`; G.fillRect(0, 0, 384, 208); }
+    } else {
+      G.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - (t - 2.0) / 0.9)})`; G.fillRect(0, 0, 384, 208);
+    }
+  }
+
   function render() {
     G.imageSmoothingEnabled = false;
     if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Welt.malEffekte(G); }
+    if (Spiel.zr) malZeitstrudel(Spiel.zr);
     else Welt.malKulisse(G, zeit);
 
     M.fillStyle = '#05030a';

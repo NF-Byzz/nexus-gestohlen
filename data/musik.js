@@ -169,6 +169,26 @@ Object.assign(DATA.musik, {
   ] },
 });
 
+// Kapitel 3
+Object.assign(DATA.musik, {
+  // Silvesterparty: Disco
+  party: { bpm: 140, stimmen: [
+    { welle: 'square', lautstaerke: 0.03, noten: 'C5:0.5 E5:0.5 G5:0.5 E5:0.5 F5:0.5 A5:0.5 G5:1 E5:0.5 G5:0.5 C6:0.5 G5:0.5 D6:1 C6:1 A5:0.5 G5:0.5 F5:0.5 E5:0.5 D5:0.5 E5:0.5 F5:1 G5:1 E5:1 C5:2' },
+    { welle: 'triangle', lautstaerke: 0.08, noten: 'C3:0.5 C4:0.5 '.repeat(4) + 'F2:0.5 F3:0.5 '.repeat(4) + 'G2:0.5 G3:0.5 '.repeat(4) + 'C3:0.5 C4:0.5 '.repeat(4) },
+    { welle: 'triangle', lautstaerke: 0.13, noten: 'C2:0.25 -:0.75 '.repeat(16) },
+  ] },
+  // Die Gründung: alter 8-Bit-Chiptune
+  retro: { bpm: 120, stimmen: [
+    { welle: 'square', lautstaerke: 0.03, noten: 'A4:0.5 C5:0.5 E5:0.5 A5:0.5 G5:1 E5:1 F5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:2 C5:0.5 D5:0.5 E5:1 G5:1 A5:1 G5:0.5 E5:0.5 C5:1 A4:2' },
+    { welle: 'square', lautstaerke: 0.02, noten: 'A2:1 E3:1 '.repeat(2) + 'D3:1 A2:1 '.repeat(2) + 'C3:1 G2:1 '.repeat(2) + 'E3:1 A2:1 '.repeat(2) },
+  ] },
+  // Kamin-Taverne: Lauten-Folk
+  taverne: { bpm: 108, stimmen: [
+    { welle: 'triangle', lautstaerke: 0.07, noten: 'D5:1 A4:0.5 D5:0.5 F5:1 E5:1 D5:0.5 C5:0.5 A4:3 F5:1 G5:0.5 F5:0.5 E5:1 D5:1 C5:0.5 D5:0.5 E5:1 D5:2' },
+    { welle: 'sine', lautstaerke: 0.1, noten: 'D3:2 A2:2 Bb2:2 A2:2 F2:2 C3:2 A2:2 D3:2' },
+  ] },
+});
+
 // Welche Musik in welchem Gebiet läuft (Rest: 'lane')
 DATA.musikGebiet = {
   basis: 'basis', toplane: 'toplane', jungle: 'jungle', botlane: 'botlane', baron: 'grube',

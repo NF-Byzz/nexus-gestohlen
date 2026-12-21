@@ -40,4 +40,11 @@ DATA.kapitel = [
       ],
     },
   },
+  {
+    id: 'k3',
+    titel: 'Kapitel 3: Silvester-Patch',
+    untertitel: 'Die Chroniken der Nudelfüßler',
+    start: { gebiet: 'k3_party', spawn: 'start' },
+    bereit: true,
+  },
 ];

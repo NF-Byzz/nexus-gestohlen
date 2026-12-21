@@ -145,6 +145,23 @@ const Welt = (() => {
       erde: '#2a2a4a', erdeD: '#1a1a34', stein: '#4a4a7a', schnee: '#e8f4ff', schneeS: '#9ac4ff', gras: '#8ac4ff',
       mond: true, aurora: true, flocke: '#cfe8ff', flockeHoch: false,
     },
+    // Kapitel 3
+    party: {
+      himmel: ['#05081c', '#121a40', '#24285a'], berge: '#0c1028', bergSchnee: '#4a5490', huegel: '#080a1a',
+      erde: '#3a2e2a', erdeD: '#2a201c', stein: '#5a4a44', schnee: '#eef4ff', schneeS: '#b9c9ea', gras: '#3c7a3a',
+      mond: true, aurora: false, flocke: '#ffffff', flockeHoch: false, feuerwerk: true,
+    },
+    retro: {
+      himmel: ['#2a2418', '#4a3e28', '#6a5a3a'], berge: '#3a3222', bergSchnee: '#8a7a5a', huegel: '#2a2418',
+      erde: '#4a3a24', erdeD: '#3a2c1a', stein: '#6a5a3a', schnee: '#c8b88a', schneeS: '#9a8a62', gras: '#6a7a3a',
+      mond: false, aurora: false, flocke: '#d8c89a', flockeHoch: false, sepia: true,
+    },
+    taverne: {
+      innen: true, wand: '#5a3a22', wandD: '#4a2e1a', balken: '#3a2214',
+      himmel: ['#000', '#000', '#000'], berge: '#000', bergSchnee: '#000', huegel: '#000',
+      erde: '#6a4428', erdeD: '#4a2e1a', stein: '#7a5a3a', schnee: '#8a5a32', schneeS: '#6a4428', gras: '#3a2214',
+      mond: false, aurora: false, flocke: '#ffb04a', flockeHoch: true,
+    },
     grube: {
       himmel: ['#12060f', '#2e0c26', '#541a3a'], berge: '#2c1028', bergSchnee: '#5a2448', huegel: '#1c0a18',
       erde: '#3a2436', erdeD: '#2a1828', stein: '#4e2e48', schnee: '#dccbee', schneeS: '#9a84b8', gras: '#7a2a4a',
@@ -675,8 +692,40 @@ const Welt = (() => {
     }
   }
 
+  // Innenräume (z. B. Taverne): Holzwand statt Himmel
+  function malInnen(g, kam, t, th) {
+    g.fillStyle = th.wand; g.fillRect(0, 0, VW, VH);
+    const off = (kam * 0.6) % 24;
+    for (let x = -off; x < VW; x += 24) { rect(g, x, 0, 1, VH, th.wandD); rect(g, x + 11, 0, 1, VH, th.wandD); }
+    for (let x = -(kam * 0.6) % 96; x < VW; x += 96) {
+      rect(g, x, 0, 8, VH, th.balken);                         // Stützbalken
+      rect(g, x + 30, 40, 34, 28, '#1a2a4a');                  // Fenster mit Schnee draußen
+      rect(g, x + 30, 40, 34, 2, th.balken); rect(g, x + 46, 40, 2, 28, th.balken); rect(g, x + 30, 53, 34, 2, th.balken);
+      for (let i = 0; i < 4; i++) rect(g, x + 33 + ((i * 7 + Math.floor(t * 10)) % 28), 42 + ((i * 11 + Math.floor(t * 20)) % 24), 1, 1, '#ffffff');
+    }
+    rect(g, 0, 22, VW, 6, th.balken);                          // Deckenbalken
+    for (let x = -(kam * 0.6) % 128 + 60; x < VW; x += 128) {  // Hängelampen
+      rect(g, x, 28, 1, 20, '#2a1a10'); rect(g, x - 4, 48, 9, 6, '#ffc060');
+      g.fillStyle = `rgba(255,190,90,${0.08 + 0.03 * Math.sin(t * 3 + x)})`; g.fillRect(x - 30, 40, 60, 60);
+    }
+  }
+  // Silvester-Feuerwerk im Himmel
+  function malFeuerwerk(g, t) {
+    const farben = ['#ff4a6a', '#ffd24a', '#4ad0ff', '#7aff7a', '#d890ff'];
+    for (let k = 0; k < 4; k++) {
+      const zyk = 2.2 + k * 0.4, p = ((t + k * 0.9) % zyk) / zyk;
+      const x = 40 + ((k * 97 + Math.floor((t + k * 0.9) / zyk) * 53) % 300), y = 30 + (k * 23) % 50;
+      if (p < 0.25) { rect(g, x, y + 60 * (1 - p / 0.25), 1, 3, '#ffe8a0'); continue; }
+      const r = (p - 0.25) * 40, a = 1 - p;
+      g.globalAlpha = a;
+      for (let i = 0; i < 12; i++) { const w = i / 12 * Math.PI * 2; rect(g, x + Math.cos(w) * r, y + Math.sin(w) * r + p * 6, 2, 2, farben[(k + i) % 5]); }
+      g.globalAlpha = 1;
+    }
+  }
+
   function malHimmel(g, kam, t) {
     const th = thema();
+    if (th.innen) return malInnen(g, kam, t, th);
     const gr = g.createLinearGradient(0, 0, 0, VH);
     gr.addColorStop(0, th.himmel[0]); gr.addColorStop(0.6, th.himmel[1]); gr.addColorStop(1, th.himmel[2]);
     g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
@@ -690,6 +739,7 @@ const Welt = (() => {
     }
     g.globalAlpha = 1;
 
+    if (th.feuerwerk) malFeuerwerk(g, t);
     if (th.strobo) {
       const farben = ['255,40,160', '60,200,255', '160,80,255', '255,220,60'];
       for (let i = 0; i < 4; i++) {
@@ -1232,6 +1282,44 @@ const Welt = (() => {
     for (let i = 0; i < 8; i++) if ((Math.floor(zeit * 6) + i) % 3 === 0) rect(g, x - 5 + (i % 4) * 3, y - 4 + Math.floor(i / 4) * 4, 2, 2, '#ffffff');
   }
 
+  // ---------- Kapitel 3: Deko ----------
+  function malKamin(g, x, y) {
+    rect(g, x - 26, y - 46, 52, 46, '#5a5a66'); rect(g, x - 28, y - 50, 56, 6, '#6a6a76');
+    for (let r = 0; r < 6; r++) rect(g, x - 26, y - 44 + r * 7, 52, 1, '#4a4a56');
+    rect(g, x - 16, y - 28, 32, 28, '#1a1010');
+    for (let i = 0; i < 7; i++) {
+      const h = 8 + Math.round(Math.abs(Math.sin(zeit * 7 + i * 1.3)) * 12);
+      rect(g, x - 13 + i * 4, y - 4 - h, 3, h, i % 2 ? '#ffb040' : '#ff6a2a');
+    }
+    rect(g, x - 14, y - 4, 28, 4, '#5a3a24');
+    g.fillStyle = `rgba(255,150,60,${0.12 + 0.04 * Math.sin(zeit * 5)})`; g.fillRect(x - 60, y - 70, 120, 70);
+  }
+  function malTisch(g, x, y) {
+    rect(g, x - 18, y - 14, 36, 4, '#8a5a32'); rect(g, x - 15, y - 10, 3, 10, '#5a3a24'); rect(g, x + 12, y - 10, 3, 10, '#5a3a24');
+    rect(g, x - 8, y - 18, 5, 4, '#f4e8c8'); rect(g, x + 4, y - 19, 4, 5, '#c8a02a');   // Karten + Krug
+  }
+  function malTanzkarten(g, x, y) {
+    const ids = ['sockgoth', 'patze', 'julia', 'david', 'marian'];
+    ids.forEach((id, i) => {
+      const t = zeit * 2.5 + i * 1.2, cx = x - 40 + i * 20, cy = y - 50 + Math.sin(t) * 8;
+      g.save(); g.translate(Math.round(cx), Math.round(cy)); g.rotate(Math.sin(t * 0.7) * 0.3);
+      rect(g, -7, -10, 14, 20, id === 'sockgoth' ? '#ffd24a' : '#b8b8c4'); rect(g, -6, -9, 12, 18, '#2a2030');
+      rect(g, -4, -7, 8, 7, id === 'sockgoth' ? '#4a9a4a' : (DATA.figuren[id] ? DATA.figuren[id].farben.t : '#888'));
+      g.restore();
+    });
+    for (let i = 0; i < 3; i++) rect(g, x - 30 + ((zeit * 30 + i * 25) % 60), y - 70 - (i * 7) % 14, 3, 4, '#ffffff');   // Noten
+  }
+  function malBoeller(g, x, y) {
+    rect(g, x - 3, y - 22, 6, 18, '#c82a2a'); rect(g, x - 3, y - 16, 6, 2, '#ffd24a');
+    rect(g, x - 4, y - 25, 8, 3, '#e8e8e8'); rect(g, x, y - 29, 1, 4, '#3a3a3a');
+    if (Math.floor(zeit * 8) % 2) rect(g, x - 1, y - 31, 3, 2, '#ffb040');
+    rect(g, x - 6, y - 4, 12, 4, '#6a6a76');
+  }
+  function malPodest(g, x, y) {
+    rect(g, x - 14, y - 10, 28, 10, '#8a7a5a'); rect(g, x - 16, y - 12, 32, 3, '#a89a72');
+    g.fillStyle = `rgba(255,240,180,${0.15 + 0.08 * Math.sin(zeit * 3)})`; g.fillRect(x - 20, 0, 40, y - 10);
+  }
+
   // Patzes Gartenzaun (halb fertig)
   function malZaun(g, x, y) {
     for (let i = 0; i < 4; i++) {
@@ -1275,6 +1363,11 @@ const Welt = (() => {
         else if (e.art === 'tuer') malTuer(g, e.px, e.py);
         else if (e.art === 'boulderwand') malBoulderwand(g, e.px, e.py, e.hoehe);
         else if (e.art === 'discokugel') malDiscokugel(g, e.px, e.py);
+        else if (e.art === 'kamin') malKamin(g, e.px, e.py);
+        else if (e.art === 'tisch') malTisch(g, e.px, e.py);
+        else if (e.art === 'tanzkarten') malTanzkarten(g, e.px, e.py);
+        else if (e.art === 'boeller') malBoeller(g, e.px, e.py);
+        else if (e.art === 'podest') malPodest(g, e.px, e.py);
         break;
       case 'schild':
         if (e.art === 'brunnen') malBrunnen(g, e.px, e.py);
@@ -1318,6 +1411,10 @@ const Welt = (() => {
     malSpieler(g);
     g.restore();
     malFlocken(g, kam);
+    if (thema().sepia) {   // Retro-Look: leicht vergilbt + Bildzeilen
+      g.fillStyle = 'rgba(140,100,40,0.16)'; g.fillRect(0, 0, VW, VH);
+      g.fillStyle = 'rgba(0,0,0,0.06)'; for (let y = 0; y < VH; y += 3) g.fillRect(0, y, VW, 1);
+    }
   }
 
   // ================================================================
