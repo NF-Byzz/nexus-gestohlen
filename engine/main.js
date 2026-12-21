@@ -4,7 +4,10 @@
 const Spiel = {
   SPEICHER_KEY: 'nexusGestohlen_v1',
   szene: 'titel',          // 'titel' | 'auswahl' | 'spiel' | 'ende'
+  kapitel: 'k1',           // gewähltes Kapitel (siehe data/kapitel.js)
   figur: null,
+  lp: 0,                   // Ranked-LP (Kapitel 2)
+  liga: 0,
   gebietId: null,
   spawn: null,
   flags: {},
@@ -15,10 +18,15 @@ const Spiel = {
   fade: null,
 
   // ---------------- Spielstart ----------------
+  kapitelDef(id = this.kapitel) { return DATA.kapitel.find(k => k.id === id) || DATA.kapitel[0]; },
+  // Kapitel 1 behält den alten Speicher-Schlüssel (alte Spielstände bleiben gültig)
+  speicherKey(id = this.kapitel) { return id === 'k1' ? this.SPEICHER_KEY : this.SPEICHER_KEY + '_' + id; },
+
   neuesSpiel(figur) {
-    Object.assign(this, { figur, flags: {}, inv: [], quests: {}, questReihenfolge: [], stats: { spielzeit: 0 } });
+    Object.assign(this, { figur, flags: {}, inv: [], quests: {}, questReihenfolge: [], stats: { spielzeit: 0 }, lp: 0, liga: 0 });
     this.szene = 'spiel';
-    this.wechsleGebiet('basis', 'start', true);
+    const st = this.kapitelDef().start;
+    this.wechsleGebiet(st.gebiet, st.spawn, true);
   },
   weiterSpielen() {
     if (!this.ladeSpielstand()) return this.neuesSpiel('david');
@@ -32,17 +40,18 @@ const Spiel = {
     const daten = {
       figur: this.figur, gebietId: this.gebietId, spawn: this.spawn, flags: this.flags,
       inv: this.inv, quests: this.quests, questReihenfolge: this.questReihenfolge, stats: this.stats,
+      lp: this.lp, liga: this.liga,
     };
-    try { localStorage.setItem(this.SPEICHER_KEY, JSON.stringify(daten)); } catch (e) { /* z. B. privater Modus */ }
+    try { localStorage.setItem(this.speicherKey(), JSON.stringify(daten)); } catch (e) { /* z. B. privater Modus */ }
   },
-  hatSpielstand() {
-    try { return !!localStorage.getItem(this.SPEICHER_KEY); } catch (e) { return false; }
+  hatSpielstand(id = this.kapitel) {
+    try { return !!localStorage.getItem(this.speicherKey(id)); } catch (e) { return false; }
   },
   ladeSpielstand() {
     try {
-      const d = JSON.parse(localStorage.getItem(this.SPEICHER_KEY));
+      const d = JSON.parse(localStorage.getItem(this.speicherKey()));
       if (!d || !DATA.figuren[d.figur] || !DATA.gebiete[d.gebietId]) return false;
-      Object.assign(this, d);
+      Object.assign(this, { lp: 0, liga: 0 }, d);
       this.stats = this.stats || {};
       return true;
     } catch (e) { return false; }
@@ -93,6 +102,28 @@ const Spiel = {
   },
   zaehle(name) { this.stats[name] = (this.stats[name] || 0) + 1; },
 
+  // ---------------- Ranked (Kapitel mit lp: true) ----------------
+  hatLP() { return !!this.kapitelDef().lp && !!DATA.ranked; },
+  ligaName(i = this.liga) { return ((DATA.ranked && DATA.ranked.ligen) || [])[i] || '?'; },
+  lpAendern(d) {
+    if (!this.hatLP() || !d) return;
+    const vorher = this.lp, R = DATA.ranked;
+    this.lp = Math.max(0, this.lp + d);
+    if (d > 0) {
+      UI.toast('+' + d + ' LP', '#7ad8ff');
+      if (vorher < R.promoAb && this.lp >= R.promoAb) { UI.toast('PROMO VERFÜGBAR! Zum Promo-Wächter!', '#ffd24a'); Sound.sfx('quest'); }
+    } else {
+      UI.toast((this.lp === 0 && vorher + d < 0) ? d + ' LP (Abstiegsschutz greift)' : d + ' LP', '#ff8a8a');
+    }
+  },
+  aufsteigen() {
+    this.liga++;
+    this.lp = 0;
+    Welt.effektBei('spieler', 'goldsaeule');
+    Sound.sfx('fertig');
+    UI.toast('BEFÖRDERT: ' + this.ligaName() + ' IV!', '#ffd24a');
+  },
+
   questSchritt(id, n) {
     const q = DATA.quests[id];
     if (!q) return console.warn('Quest fehlt:', id);
@@ -115,6 +146,8 @@ const Spiel = {
       this.quests[id].fertig = true;
       UI.toast('Quest abgeschlossen: ' + q.titel + ' ✔', '#9ad0a0');
       Sound.sfx('fertig');
+      Welt.effektBei('spieler', 'glanz');
+      if (this.hatLP()) this.lpAendern(DATA.ranked.lpQuest);
     }
   },
   aktiveQuest() {
@@ -134,6 +167,8 @@ const Spiel = {
     if (L(st.wennNichtItem).some(i => this.hat(i))) return false;
     if (st.wennFigur && !L(st.wennFigur).includes(this.figur)) return false;
     if (st.wennNichtFigur && L(st.wennNichtFigur).includes(this.figur)) return false;
+    if (st.wennLP != null && this.lp < st.wennLP) return false;
+    if (st.wennNichtLP != null && this.lp >= st.wennNichtLP) return false;
     return true;
   },
   aktionen(st) {
@@ -143,6 +178,14 @@ const Spiel = {
     L(st.gib).forEach(i => this.gib(i));
     L(st.nimm).forEach(i => this.nimm(i));
     L(st.zaehle).forEach(z => this.zaehle(z));
+    if (st.lp) this.lpAendern(st.lp);           // { lp: 20 }
+    if (st.aufstieg) this.aufsteigen();          // { aufstieg: true }
+    // { effekt: 'lilaflamme', bei: 21 }  bei = Kachel-Spalte, Objekt-id oder 'spieler'
+    if (st.effekt) {
+      Welt.effektBei(st.bei != null ? st.bei : 'spieler', st.effekt);
+      if (st.effekt === 'lilaflamme') Sound.sfx('rumms');
+      if (st.effekt === 'teleport') Sound.sfx('faehigkeit');
+    }
     if (st.quest) {
       if (st.fertig) this.questFertig(st.quest);
       else if (st.schritt != null) this.questSchritt(st.quest, st.schritt);
@@ -156,7 +199,7 @@ const Spiel = {
     if (Array.isArray(t)) t = t[Math.floor(Math.random() * t.length)];
     if (t == null) return '';
     const name = this.figur ? DATA.figuren[this.figur].name : '';
-    return String(t).replace(/\{player\}/g, name);
+    return String(t).replace(/\{player\}/g, name).replace(/\{lp\}/g, this.lp).replace(/\{liga\}/g, this.ligaName());
   },
   sprecher(s) {
     if (!s || s === 'erzaehler') return { name: '', bild: null };
@@ -181,6 +224,7 @@ const Spiel = {
       bosskampf: () => BossKampf.start(),
       bossSieg: () => BossKampf.sieg(),
       felixKampf: () => BossKampf.starteFelix(),
+      kartenspiel: () => UI.oeffne('karten'),
     };
     if (HOOKS[name]) HOOKS[name]();
     else console.warn('Unbekannte Aktion:', name);
@@ -236,7 +280,7 @@ const Spiel = {
         Spiel.stats.spielzeit = (Spiel.stats.spielzeit || 0) + dt;
         UI.update(dt);
         if (Spiel.fade) { Spiel.updateFade(dt); Welt.update(dt, true); break; }
-        if (UI.overlay) { UI.overlayUpdate(); break; }
+        if (UI.overlay) { UI.overlayUpdate(dt); break; }
         if (Dialog.aktiv) { Dialog.update(dt); Welt.update(dt, true); break; }
         if (Input.pressed('pause')) { UI.oeffne('pause'); break; }
         if (Input.pressed('inv')) { UI.oeffne('inventar'); break; }
@@ -249,7 +293,7 @@ const Spiel = {
 
   function render() {
     G.imageSmoothingEnabled = false;
-    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); }
+    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Welt.malEffekte(G); }
     else Welt.malKulisse(G, zeit);
 
     M.fillStyle = '#05030a';

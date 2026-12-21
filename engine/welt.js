@@ -68,6 +68,7 @@ const Welt = (() => {
     karte = def.karte.map(r => r.padEnd(B, '.'));
     kachelBild = kachelnRendern();
     raetselStand = {};
+    effekte.length = 0;
     objekte = (def.objekte || []).map((o, i) => {
       const e = Object.assign({}, o);
       e.px = o.x * T + 8;
@@ -109,6 +110,11 @@ const Welt = (() => {
       himmel: ['#050f0c', '#0e2620', '#1c3a2e'], berge: '#0a1c16', bergSchnee: '#3e5c4e', huegel: '#06120e',
       erde: '#3a2a20', erdeD: '#2a1e18', stein: '#4e3a2a', schnee: '#e4f0ea', schneeS: '#a8c4b8', gras: '#2f6a2a',
       mond: true, aurora: true, flocke: '#ffffff', flockeHoch: false,
+    },
+    eisen: {
+      himmel: ['#0c0c12', '#1e1e28', '#36323e'], berge: '#16161e', bergSchnee: '#4a4a58', huegel: '#0e0e14',
+      erde: '#3a3430', erdeD: '#2a2622', stein: '#55504a', schnee: '#c8ccd4', schneeS: '#8a8e98', gras: '#5a5a50',
+      mond: true, aurora: false, flocke: '#b8bcc8', flockeHoch: false,
     },
     grube: {
       himmel: ['#12060f', '#2e0c26', '#541a3a'], berge: '#2c1028', bergSchnee: '#5a2448', huegel: '#1c0a18',
@@ -310,6 +316,7 @@ const Welt = (() => {
       s.x = s.sicher.x - s.blick * 10; s.y = s.sicher.y; s.vx = 0; s.vy = 0;
       Spiel.zaehle('tode');
       Sound.sfx('tod');
+      if (Spiel.hatLP()) Spiel.lpAendern(DATA.ranked.lpTod);
       UI.toast(Spiel.text(DATA.texte.tode));
     }
 
@@ -485,6 +492,14 @@ const Welt = (() => {
         }
       }
       if (e.typ === 'swirlies') updateSwirlies(e, dt, blockiert);
+      // LP-Kristall: einsammeln durch Berühren
+      if (e.typ === 'kristall' && !blockiert && !Spiel.flag(kristallFlag(e)) &&
+          Math.abs(spieler.x - e.px) < 11 && spieler.y > e.py - 30 && spieler.y < e.py + 6) {
+        Spiel.setze(kristallFlag(e));
+        Sound.sfx('item');
+        effekt('glanz', e.px, e.py);
+        Spiel.lpAendern(e.lp || (DATA.ranked && DATA.ranked.lpKristall) || 10);
+      }
       if (e.typ === 'ausgang' && !blockiert && !Spiel.fade && !BossKampf.aktiv) {
         if (Math.floor(spieler.x / T) === e.x) Spiel.wechsleGebiet(e.zu, e.spawn);
       }
@@ -552,6 +567,19 @@ const Welt = (() => {
         rect(g, k.x - r + 2, y - 2, r * 2 - 4, 2, '#7a3a8a');
         g.globalAlpha = 1;
       }
+    }
+  }
+
+  function kristallFlag(e) { return 'kristall_' + gebietId + '_' + e.idx; }
+  function malKristall(g, e) {
+    if (Spiel.flag(kristallFlag(e))) return;
+    const t = zeit * 3 + e.phase, b = Math.round(Math.sin(zeit * 2.5 + e.phase) * 2);
+    const w = Math.max(1, Math.round(Math.abs(Math.cos(t)) * 6));
+    const y = e.py - 14 + b;
+    g.fillStyle = 'rgba(90,200,255,0.18)'; g.fillRect(e.px - 9, y - 10, 18, 20);
+    for (let r = 0; r < 12; r++) {
+      const ww = Math.max(1, Math.round(w * (r < 5 ? r / 5 : (12 - r) / 7)));
+      rect(g, e.px - ww, y - 6 + r, ww * 2, 1, r < 4 ? '#c8f0ff' : r < 8 ? '#5ad0ff' : '#2a7ad0');
     }
   }
 
@@ -1029,6 +1057,17 @@ const Welt = (() => {
     [[-6, -28], [5, -32], [2, -24], [-3, -36], [8, -26]].forEach(([dx, dy]) => rect(g, x + dx, y + dy, 3, 3, '#f08a2a'));
   }
 
+  // Patzes Gartenzaun (halb fertig)
+  function malZaun(g, x, y) {
+    for (let i = 0; i < 4; i++) {
+      const px = x - 14 + i * 9, h = i === 3 ? 8 : 16;
+      rect(g, px, y - h, 3, h, '#a8784a'); rect(g, px, y - h, 3, 1, '#eef4ff');
+      rect(g, px + 1, y - h - 1, 1, 1, '#a8784a');
+    }
+    rect(g, x - 14, y - 12, 21, 2, '#8a5a32'); rect(g, x - 14, y - 6, 26, 2, '#8a5a32');
+    rect(g, x + 14, y - 3, 6, 3, '#6a6a74');   // Werkzeugkiste
+  }
+
   // Aufgerissene Baron-Hülle (nachdem Felix rausgekommen ist)
   function malBaronHuelle(g, x, y) {
     rect(g, x - 30, y - 14, 60, 14, '#150d1c');
@@ -1055,6 +1094,7 @@ const Welt = (() => {
         else if (e.art === 'nexus') malNexus(g, e.px, e.py);
         else if (e.art === 'marillenbaum') malMarillenbaum(g, e.px, e.py);
         else if (e.art === 'baronhuelle') malBaronHuelle(g, e.px, e.py);
+        else if (e.art === 'zaun') malZaun(g, e.px, e.py);
         break;
       case 'schild':
         if (e.art === 'brunnen') malBrunnen(g, e.px, e.py);
@@ -1074,6 +1114,7 @@ const Welt = (() => {
         break;
       case 'npc': malNpc(g, e); break;
       case 'boss': malBoss(g, e); break;
+      case 'kristall': malKristall(g, e); break;
       case 'camp': if (!campGecleart(e)) malCamp(g, e); else malCampLeer(g, e); break;
       case 'rezept': malLagerfeuer(g, e.px, e.py, !Spiel.flag((DATA.rezepte[e.rezept] || {}).flag)); break;
     }
@@ -1085,7 +1126,7 @@ const Welt = (() => {
     g.save();
     g.translate(-kam, 0);
     // Hintergrund-Objekte zuerst, Figuren danach
-    const reihenfolge = ['deko', 'schild', 'turm', 'tor', 'rezept', 'camp', 'item', 'boss', 'npc'];
+    const reihenfolge = ['deko', 'schild', 'turm', 'tor', 'rezept', 'camp', 'item', 'kristall', 'boss', 'npc'];
     for (const typ of reihenfolge)
       for (const e of objekte)
         if (e.typ === typ && sichtbar(e) && e.px > kam - 80 && e.px < kam + VW + 80) malObjekt(g, e);
@@ -1094,6 +1135,93 @@ const Welt = (() => {
     malSpieler(g);
     g.restore();
     malFlocken(g, kam);
+  }
+
+  // ================================================================
+  //  EFFEKTE – kurze Animationen (Spawn, Teleport, Glanz ...)
+  //  Welt.effekt('lilaflamme', x, y)   x/y in Pixeln (y = Boden)
+  //  Arten: 'lilaflamme', 'teleport', 'glanz', 'staub', 'konfetti', 'goldsaeule'
+  // ================================================================
+  const effekte = [];
+  const EFFEKT_DAUER = { lilaflamme: 2.6, teleport: 1.1, glanz: 1.3, staub: 0.6, konfetti: 2.5, goldsaeule: 2.0 };
+  function effekt(art, x, y) {
+    effekte.push({ art, x, y: y != null ? y : bodenZeile(Math.floor(x / T)) * T, start: performance.now() / 1000, seed: Math.random() * 1000 });
+  }
+  function malEffekte(g) {
+    const jetzt = performance.now() / 1000;
+    g.save();
+    g.translate(-Math.round(kamX), 0);
+    for (let i = effekte.length - 1; i >= 0; i--) {
+      const e = effekte[i], d = EFFEKT_DAUER[e.art] || 1, t = (jetzt - e.start) / d;
+      if (t >= 1) { effekte.splice(i, 1); continue; }
+      const { x, y } = e;
+      const zufallI = k => hash(k, Math.floor(e.seed)) / 4294967296;
+      switch (e.art) {
+        case 'lilaflamme': {
+          // Aufblitzen, dann eine Flammensäule, die langsam ausgeht
+          const staerke = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+          g.fillStyle = `rgba(190,80,255,${0.35 * staerke})`; g.fillRect(x - 30, 0, 60, y);
+          g.fillStyle = `rgba(240,190,255,${0.5 * staerke})`; g.fillRect(x - 10, 0, 20, y);
+          if (t < 0.1) { g.fillStyle = `rgba(255,255,255,${0.8 * (1 - t / 0.1)})`; g.fillRect(x - 60, 0, 120, y); }
+          for (let k = 0; k < 40; k++) {
+            const p = (jetzt * (0.8 + zufallI(k) * 0.8) + zufallI(k + 50)) % 1;
+            const fx = x + (zufallI(k + 100) - 0.5) * 50 * (1 - p * 0.5);
+            const fy = y - p * (90 + zufallI(k + 150) * 60);
+            g.fillStyle = `rgba(${200 + zufallI(k) * 55},${70 + p * 120},255,${staerke * (1 - p)})`;
+            g.fillRect(Math.round(fx), Math.round(fy), 2 + (k % 2), 3 + (k % 3));
+          }
+          break;
+        }
+        case 'teleport': {
+          const r = 22 * (1 - t);
+          for (let k = 0; k < 16; k++) {
+            const a = k / 16 * Math.PI * 2 + t * 6;
+            rect(g, x + Math.cos(a) * r, y - 12 + Math.sin(a) * r * 0.5, 2, 2, k % 2 ? '#9ad8ff' : '#d890ff');
+          }
+          g.fillStyle = `rgba(170,220,255,${0.5 * (1 - t)})`; g.fillRect(x - 6, y - 60, 12, 60);
+          g.fillStyle = `rgba(255,255,255,${0.6 * (1 - t)})`; g.fillRect(x - 2, y - 60, 4, 60);
+          break;
+        }
+        case 'glanz':
+        case 'goldsaeule': {
+          const gold = e.art === 'goldsaeule';
+          if (gold) { g.fillStyle = `rgba(255,210,80,${0.35 * (1 - t)})`; g.fillRect(x - 14, 0, 28, y); }
+          for (let k = 0; k < (gold ? 30 : 14); k++) {
+            const p = Math.min(1, t * (1 + zufallI(k)));
+            const fx = x + (zufallI(k + 10) - 0.5) * (gold ? 40 : 28);
+            const fy = y - 10 - p * (gold ? 120 : 40) * (0.5 + zufallI(k + 20));
+            const a = 1 - p;
+            rect(g, fx, fy, 1, 3, `rgba(255,230,120,${a})`); rect(g, fx - 1, fy + 1, 3, 1, `rgba(255,240,170,${a})`);
+          }
+          break;
+        }
+        case 'staub':
+          for (let k = 0; k < 10; k++) {
+            const dir = k < 5 ? -1 : 1, p = t;
+            rect(g, x + dir * (4 + p * 18 * (0.5 + zufallI(k))), y - 2 - p * 6 * zufallI(k + 5), 3, 2, `rgba(230,236,255,${1 - p})`);
+          }
+          break;
+        case 'konfetti': {
+          const farben = ['#ff4a6a', '#ffd24a', '#4ad0ff', '#7aff7a', '#d890ff'];
+          for (let k = 0; k < 50; k++) {
+            const fx = x + (zufallI(k) - 0.5) * 200 + Math.sin(t * 8 + k) * 4;
+            const fy = -10 + t * (y + 20) * (0.6 + zufallI(k + 60) * 0.6);
+            g.globalAlpha = Math.min(1, (1 - t) * 3);
+            rect(g, fx, fy, 2, 2, farben[k % farben.length]);
+          }
+          g.globalAlpha = 1;
+          break;
+        }
+      }
+    }
+    g.restore();
+  }
+  // Position eines Objekts (per id) oder des Spielers für Effekte
+  function effektBei(bei, art) {
+    if (bei === 'spieler') return effekt(art, spieler.x, spieler.y);
+    if (typeof bei === 'number') return effekt(art, bei * T + 8);
+    const o = objekte.find(e => e.id === bei);
+    if (o) effekt(art, o.px, o.py);
   }
 
   // Hintergrund für Titel-/Auswahl-Bildschirm
@@ -1122,7 +1250,7 @@ const Welt = (() => {
   }
 
   return {
-    laden, update, mal, malKulisse, bildschirmPos, sichtbar, interagieren,
+    laden, update, mal, malKulisse, bildschirmPos, sichtbar, interagieren, effekt, effektBei, malEffekte,
     // Label über einem Objekt (null = keins anzeigen)
     label: e => (e.typ === 'camp' && (campGecleart(e) || Spiel.flag((DATA.raetsel[e.raetsel] || {}).flag))) ? null : e.label,
     spieler,

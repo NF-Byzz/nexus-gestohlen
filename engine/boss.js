@@ -166,6 +166,7 @@ const BossKampf = {
     this.herzen = DATA.boss.herzen;
     this.sphaeren = []; this.swirlies = []; this.geschenke = [];
     this.rufT = 3;
+    Spiel.setze('felix_kampf');
     if (!fortsetzen || !this.felix) {
       this.felix = { x: 19 * 16 + 8, hp: c.hp, frei: true, typ: 'felix', px: 0, py: 0 };
     }
@@ -221,6 +222,7 @@ const BossKampf = {
           F.x = F.ziel;
           UI.wackeln(6);
           Sound.sfx('rumms');
+          Welt.effekt('staub', F.x, boden);
           if (Math.abs(s.x - F.ziel) < 18 && s.y > boden - 22) { this.treffer(); if (this.phase !== 'felix') return; }
           F.monde++; F.ziel = null; F.t = -0.45;
           if (F.monde >= c.mondSpruenge) { F.zustand = 'eis'; F.t = 0; UI.blase(F, c.eis, 2); }
@@ -244,7 +246,9 @@ const BossKampf = {
             return;
           }
           F.zustand = 'sphaeren'; F.t = -0.8; F.gespawnt = 0;
+          Welt.effekt('teleport', F.x, boden);
           F.x = Math.random() < 0.5 ? x0 + 20 : x1 - 20;   // weg-teleportieren
+          Welt.effekt('lilaflamme', F.x, boden);
         } else if (F.t >= c.oomDauer - stufe * 0.4) {
           F.zustand = 'sphaeren'; F.t = -0.4; F.gespawnt = 0;
           UI.blase(F, this.zufall(c.manaZurueck), 2);

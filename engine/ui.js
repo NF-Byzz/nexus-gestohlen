@@ -31,7 +31,7 @@ const Dialog = {
       const st = steps[this.i++];
       if (!Spiel.bedingung(st)) continue;
       Spiel.aktionen(st);
-      if (st.ende) return this.ende();
+      if (st.ende && st.t === undefined) return this.ende();
       if (st.aktion) { Spiel.hook(st.aktion); if (!this.aktiv) return; }
       if (st.t !== undefined) { this.zeige(st); return; }
       if (st.go) { this.springe(st.go); continue; }
@@ -45,7 +45,7 @@ const Dialog = {
     const text = Spiel.text(st.t);
     this.cur = {
       s: st.s, name: sp.name, bild: sp.bild, kopf: sp.kopf, text, n: 0, zeilen: null,
-      wahl: st.wahl ? st.wahl.filter(w => Spiel.bedingung(w)) : null, sel: 0, go: st.go,
+      wahl: st.wahl ? st.wahl.filter(w => Spiel.bedingung(w)) : null, sel: 0, go: st.go, ende: !!st.ende,
     };
   },
 
@@ -61,6 +61,7 @@ const Dialog = {
       return;
     }
     this.cur = null;
+    if (c.ende) return this.ende();
     if (c.go) this.springe(c.go);
     this.weiter();
   },
@@ -214,6 +215,7 @@ const UI = (() => {
       M.fillStyle = GOLD; M.fillRect(X(330), Y(13), 48 * S * (1 - s.cd / s.cdMax), 2 * S);
     }
     text('I Inventar · J Quests · M Ton · Esc Menü', 378, 199, 5, 'rgba(255,255,255,.45)', 'right', false);
+    if (Spiel.hatLP()) malRang();
 
     // Labels über Objekten (z. B. SHOP)
     for (const e of Welt.objekte) {
@@ -237,6 +239,77 @@ const UI = (() => {
       text('E', bx + 5, by + 2.3, 5.5, '#1a1020', 'center', false);
       text(name, bx + 11, by + 2.3, 5.5, '#ffffff', 'left', false);
     }
+  }
+
+  // ---------------- Ranked: Rangabzeichen ----------------
+  function malRang() {
+    const R = DATA.ranked, farbe = (R.farben || [])[Spiel.liga] || '#aaaaaa';
+    const x = 296, y = 18;
+    panel(x, y, 82, 22, farbe);
+    // kleines Wappen
+    M.fillStyle = farbe;
+    M.beginPath(); M.moveTo(X(x + 9), Y(y + 3)); M.lineTo(X(x + 15), Y(y + 7)); M.lineTo(X(x + 13), Y(y + 17)); M.lineTo(X(x + 9), Y(y + 20)); M.lineTo(X(x + 5), Y(y + 17)); M.lineTo(X(x + 3), Y(y + 7)); M.closePath(); M.fill();
+    text(Spiel.ligaName() + ' IV', x + 19, y + 3, 6, farbe);
+    const anteil = Math.min(1, Spiel.lp / R.promoAb);
+    M.fillStyle = 'rgba(255,255,255,.15)'; M.fillRect(X(x + 19), Y(y + 13), 58 * S, 3 * S);
+    M.fillStyle = anteil >= 1 ? GOLD : '#7ad8ff'; M.fillRect(X(x + 19), Y(y + 13), 58 * S * anteil, 3 * S);
+    text(Spiel.lp + ' LP', x + 78, y + 3.5, 5, '#ffffff', 'right', false);
+  }
+
+  // ---------------- Mini-Spiel: Höher oder Tiefer (Patzes Karten) ----------------
+  const KARTEN_NAME = { 11: 'B', 12: 'D', 13: 'K', 14: 'A' };
+  const FARBEN_K = ['♥', '♦', '♠', '♣'];
+  let karten = null;
+  const neueKarte = () => ({ wert: 2 + Math.floor(Math.random() * 13), farbe: FARBEN_K[Math.floor(Math.random() * 4)] });
+  function kartenStart() { karten = { jetzt: neueKarte(), naechste: null, serie: 0, zeigeT: 0, msg: 'Höher oder tiefer? Patze geht immer all in.' }; }
+  function kartenUpdate(dt) {
+    const k = karten, K = DATA.ranked.karten;
+    if (Input.pressed('pause') || Input.pressed('inv')) { overlay = null; return; }
+    if (k.zeigeT > 0) {
+      k.zeigeT -= dt;
+      if (k.zeigeT <= 0) { k.jetzt = k.naechste; k.naechste = null; }
+      return;
+    }
+    const hoeher = Input.pressed('right'), tiefer = Input.pressed('left');
+    if (!hoeher && !tiefer) return;
+    const n = neueKarte();
+    k.naechste = n; k.zeigeT = 1.1;
+    const richtig = hoeher ? n.wert > k.jetzt.wert : n.wert < k.jetzt.wert;
+    if (richtig) {
+      k.serie++; Sound.sfx('item');
+      k.msg = Spiel.text(K.richtig[Math.floor(Math.random() * K.richtig.length)]);
+      if (k.serie >= K.serieZumSieg) {
+        const erster = !Spiel.flag('karten_gewonnen');
+        Spiel.setze('karten_gewonnen');
+        Spiel.lpAendern(erster ? K.lpErster : K.lpWeitere);
+        Spiel.zaehle('kartenSiege');
+        k.msg = Spiel.text(K.sieg); k.serie = 0; Sound.sfx('fertig');
+      }
+    } else {
+      k.serie = 0; Sound.sfx('daneben'); Spiel.zaehle('kartenNiederlagen');
+      k.msg = Spiel.text(K.falsch[Math.floor(Math.random() * K.falsch.length)]);
+    }
+  }
+  function malKarte(c, x, y, verdeckt) {
+    panel(x, y, 34, 48, '#1a1020', verdeckt ? '#8a2a3a' : '#f4f0e8');
+    if (verdeckt) { text('?', x + 17, y + 16, 14, '#f4c0c8', 'center', false); return; }
+    const rot = c.farbe === '♥' || c.farbe === '♦';
+    const name = KARTEN_NAME[c.wert] || String(c.wert);
+    text(name, x + 4, y + 3, 8, rot ? '#c8203a' : '#1a1020', 'left', false);
+    text(c.farbe, x + 17, y + 18, 14, rot ? '#c8203a' : '#1a1020', 'center', false);
+  }
+  function malKarten() {
+    const k = karten, K = DATA.ranked.karten;
+    M.fillStyle = 'rgba(0,0,0,.5)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
+    panel(72, 26, 240, 156, GOLD, 'rgba(20,40,24,.96)');
+    text('HÖHER ODER TIEFER', 192, 32, 9, GOLD, 'center');
+    text('Feierabend-Runde mit Patze', 192, 44, 5.5, '#b8e0b8', 'center');
+    malKarte(k.jetzt, 132, 58, false);
+    if (k.naechste) malKarte(k.naechste, 218, 58, false); else malKarte(null, 218, 58, true);
+    text('→', 192, 74, 12, '#ffffff', 'center');
+    for (let i = 0; i < K.serieZumSieg; i++) text(i < k.serie ? '●' : '○', 180 + i * 12, 112, 8, GOLD, 'center', false);
+    umbrechen(k.msg, 220, 6).forEach((z, i) => text(z, 192, 126 + i * 8, 6, '#ffffff', 'center'));
+    text('A = tiefer   ·   D = höher   ·   Esc = aufhören', 192, 170, 5.5, 'rgba(255,255,255,.6)', 'center', false);
   }
 
   // ---------------- Dialogbox ----------------
@@ -285,8 +358,9 @@ const UI = (() => {
   }
 
   // ---------------- Overlays: Inventar, Questlog, Pause ----------------
-  function oeffne(name) { overlay = name; overlaySel = 0; }
-  function overlayUpdate() {
+  function oeffne(name) { overlay = name; overlaySel = 0; if (name === 'karten') kartenStart(); }
+  function overlayUpdate(dt) {
+    if (overlay === 'karten') return kartenUpdate(dt || 1 / 60);
     if (overlay === 'inventar') {
       const n = Spiel.inv.length;
       if (Input.pressed('left') && n) overlaySel = (overlaySel + n - 1) % n;
@@ -399,14 +473,30 @@ const UI = (() => {
 
   // ---------------- Titelbildschirm ----------------
   function titelOptionen() {
-    return (Spiel.hatSpielstand() ? ['Weiter spielen', 'Neues Spiel'] : ['Neues Spiel']).concat(REGLER);
+    const k = Spiel.kapitelDef();
+    const start = !k.bereit ? [] : Spiel.hatSpielstand() ? ['Weiter spielen', 'Neues Spiel'] : ['Neues Spiel'];
+    return ['Kapitel'].concat(start, REGLER);
+  }
+  function kapitelWechseln(d) {
+    const ks = DATA.kapitel;
+    const i = (ks.findIndex(k => k.id === Spiel.kapitel) + d + ks.length) % ks.length;
+    Spiel.kapitel = ks[i].id;
+    Sound.sfx('klick');
   }
   function titelUpdate(dt) {
     const opt = titelOptionen();
     if (titelSel >= opt.length) titelSel = 0;
-    titelSel = menuNav(opt, titelSel);
+    if (opt[titelSel] === 'Kapitel' && (Input.pressed('left') || Input.pressed('right'))) {
+      kapitelWechseln(Input.pressed('right') ? 1 : -1);
+    } else {
+      titelSel = menuNav(opt, titelSel);
+    }
     if (Input.pressed('act')) {
-      if (opt[titelSel] === 'Weiter spielen') Spiel.weiterSpielen();
+      const k = Spiel.kapitelDef();
+      if (opt[titelSel] === 'Kapitel') {
+        if (k.bereit) titelSel = 1; else Sound.sfx('daneben');
+      }
+      else if (opt[titelSel] === 'Weiter spielen') Spiel.weiterSpielen();
       else if (opt[titelSel] === 'Neues Spiel') { Spiel.szene = 'auswahl'; auswahlSel = 0; }
     }
     tippT += dt;
@@ -416,9 +506,16 @@ const UI = (() => {
     const t = performance.now() / 1000;
     const wob = Math.sin(t * 2) * 2;
     text(DATA.texte.titel, 192, 34 + wob, 26, GOLD, 'center');
-    text(DATA.texte.untertitel, 192, 66, 9, '#ffffff', 'center');
+    const k = Spiel.kapitelDef();
+    text(k.untertitel, 192, 64, 9, '#ffffff', 'center');
     const opt = titelOptionen();
-    opt.forEach((o, i) => malMenuZeile(o, i === titelSel, 192, 88 + i * 13, 8, '#d8d0f0'));
+    opt.forEach((o, i) => {
+      const y = 84 + i * 12.5;
+      if (o !== 'Kapitel') return malMenuZeile(o, i === titelSel, 192, y, 7.5, '#d8d0f0');
+      const a = i === titelSel;
+      const name = k.titel + (k.bereit ? '' : '  (kommt bald)');
+      text((a ? '◂  ' : '') + name + (a ? '  ▸' : ''), 192, y, 7.5, !k.bereit ? '#ff9ad0' : a ? GOLD : '#b8e0ff', 'center');
+    });
     text('E / Enter: Start  ·  A/D Lautstärke  ·  M: Ton ' + (Sound.an ? 'aus' : 'an'), 192, 146, 5.5, 'rgba(255,255,255,.6)', 'center');
     text(DATA.texte.tipps[tippIdx], 192, 160, 6, '#b8e0ff', 'center');
     text(DATA.texte.hinweis, 192, 198, 4.8, 'rgba(255,255,255,.4)', 'center', false);
@@ -594,6 +691,7 @@ const UI = (() => {
     if (overlay === 'inventar') malInventar();
     if (overlay === 'questlog') malQuestlog();
     if (overlay === 'pause') malPause();
+    if (overlay === 'karten') malKarten();
   }
 
   return {

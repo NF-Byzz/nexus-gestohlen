@@ -784,6 +784,11 @@ DATA.dialoge = {
   boss_phase3: {
     start: [
       { setze: 'boss_team' },
+      // Das Team gankt herein (Teleport-Effekt bei jedem, außer der eigenen Figur)
+      { wennNichtFigur: 'david', effekt: 'teleport', bei: 'david' },
+      { wennNichtFigur: 'marian', effekt: 'teleport', bei: 'marian' },
+      { wennNichtFigur: 'julia', effekt: 'teleport', bei: 'julia' },
+      { effekt: 'teleport', bei: 'timo' },
       { s: 'erzaehler', t: '*SMITE!* Der Grinch-Baron wankt. Mit 1 HP startet er ... eine Kapitulations-Abstimmung!' },
       { s: 'grinchbaron', t: '/ff! Ich hab schon JA gedrückt! Ihr braucht 4 von 5 NEIN-Stimmen, sonst ... äh ... gewinn ich? Ich kenn die Regeln nicht.' },
       { s: 'erzaehler', t: {
@@ -847,6 +852,7 @@ DATA.dialoge = {
       { s: 'erzaehler', t: 'Der Grinch-Baron sinkt in sich zusammen. Endlich. Der Nexus ist zum Greifen nah ...' },
       { s: 'erzaehler', t: '... Moment. Er bewegt sich noch. *KRRRACK* Der Baron reißt von innen auf. Lila Flammen schlagen heraus.' },
       { setze: 'felix_raus' },
+      { effekt: 'lilaflamme', bei: 21 },
       { s: 'felix', t: 'Ihr dachtet wirklich, der BARON ist der Endboss?' },
       { s: 'felix', t: 'Ich bin FELIX. Ich bin Mid. Und Mid ist IMMER der Endboss.' },
       { s: 'player', t: {
@@ -872,12 +878,15 @@ DATA.dialoge = {
 
   felix_sieg: {
     start: [
+      { effekt: 'glanz', bei: 19 },
       { s: 'erzaehler', t: 'Felix friert sich ein letztes Mal selbst ein. Diesmal aus Scham.' },
       { s: 'felix', t: '... okay. Okay. Das war kein Mid Diff. Das war Team Diff.' },
       { s: 'felix', t: 'Ich hab den Nexus übrigens nur ausgeliehen. Für Screenshots. Frohe Weihnachten.' },
       { setze: 'felix_besiegt' },
+      { loesche: 'felix_kampf' },
       { aktion: 'bossSieg' },
       { s: 'erzaehler', t: 'Der Käfig springt auf. Der NEXUS schwebt frei!' },
+      { wennNichtFigur: 'patze', effekt: 'teleport', bei: 'patze' },
       { wennNichtFigur: 'patze', s: 'patze', t: '*TP-Geräusch* BIN DA! Hab ich was verpasst? ... Felix?! ... Oh.' },
       { s: 'player', t: {
         david: 'Jungle Diff. Und Mathe Diff. Und Mid Diff, irgendwie.',
@@ -891,6 +900,7 @@ DATA.dialoge = {
       { s: 'timo', t: 'Haben wir gewonnen? Was haben wir gewonnen? Ist Felix jetzt der Nexus?' },
       { s: 'felix', t: 'Nächstes Jahr bin ich wieder im Baron. Ihr werdet es nicht merken. Ihr wardet ja nie.' },
       { s: 'erzaehler', t: 'Der Nexus ist zurück. Die Kluft leuchtet. Irgendwo queued jemand für „nur noch eine Runde“.' },
+      { effekt: 'konfetti', bei: 'spieler' },
       { s: 'erzaehler', t: 'FROHE WEIHNACHTEN!' },
       { quest: 'q9', fertig: true },
       { aktion: 'ende' },

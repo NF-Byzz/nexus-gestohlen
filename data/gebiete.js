@@ -221,7 +221,8 @@ DATA.gebiete = {
       { typ: 'deko', art: 'nexus', x: 26 },
       { typ: 'boss', id: 'grinchbaron', x: 21, dialog: 'boss', wennNicht: 'felix_raus' },
       { typ: 'deko', art: 'baronhuelle', x: 21, wenn: 'felix_raus' },
-      { typ: 'npc', id: 'felix', x: 19, dialog: 'felix_danach', blick: -1, wenn: 'felix_besiegt' },
+      // Felix steht da, sobald er aus dem Baron gestiegen ist (im Kampf zeichnet ihn die Boss-Engine)
+      { typ: 'npc', id: 'felix', x: 19, dialog: 'felix_danach', blick: -1, wenn: 'felix_raus', wennNicht: 'felix_kampf' },
       // Das Team taucht in Phase 3 auf (ohneSpieler: die eigene Figur wird nicht doppelt gezeigt)
       { typ: 'npc', id: 'marian', x: 5, dialog: 'marian', blick: 1, wenn: 'boss_team', ohneSpieler: true },
       { typ: 'npc', id: 'david', x: 7, dialog: 'david', blick: 1, wenn: 'boss_team', ohneSpieler: true },
