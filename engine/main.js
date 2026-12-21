@@ -264,7 +264,7 @@ const Spiel = {
   function musikWaehlen() {
     const sz = Spiel.szene;
     if (sz === 'titel' || sz === 'auswahl' || sz === 'ende') return Sound.musik('titel');
-    if (BossKampf.aktiv) return Sound.musik(BossKampf.felix ? 'felix' : 'boss');
+    if (BossKampf.aktiv) return Sound.musik(BossKampf.felix ? 'felix' : (BossKampf.cfg.musik || 'boss'));
     Sound.musik((DATA.musikGebiet || {})[Spiel.gebietId] || 'lane');
   }
 

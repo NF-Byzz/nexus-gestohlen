@@ -340,8 +340,31 @@ const BossKampf = {
   },
 
   // ---------------- Zeichnen (Welt-Ebene) ----------------
+  // Sichtbare Energie-Wände an den Arena-Grenzen (Farbe: cfg.wandFarbe)
+  malWaende(g, kam) {
+    const A = this.cfg.arena, s = Welt.spieler, boden = Welt.bodenPixel(A.links);
+    const farbe = this.cfg.wandFarbe || '200,80,255';
+    const zeit = performance.now() / 1000;
+    const waende = [A.links * 16 - 1, A.rechts * 16 + 14];
+    g.save(); g.translate(-Math.round(kam), 0);
+    waende.forEach((wx, i) => {
+      const nah = Math.max(0, 1 - Math.abs(s.x - wx) / 40);       // leuchtet stärker, wenn man davor steht
+      g.fillStyle = `rgba(${farbe},${0.12 + nah * 0.25})`;
+      g.fillRect(wx - (i ? 0 : 6), 0, 6, boden);
+      for (let k = 0; k < 7; k++) {
+        const a = 0.35 + 0.35 * Math.sin(zeit * 5 + k + i * 2) + nah * 0.3;
+        g.fillStyle = `rgba(${farbe},${Math.min(1, a)})`;
+        g.fillRect(wx - 1, (k * 31 + zeit * 40) % boden, 2, 12);
+      }
+      g.fillStyle = `rgba(${farbe},0.9)`; g.fillRect(wx - 3, boden - 6, 6, 6);   // Sockel
+      g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(wx - 1, boden - 5, 2, 2);
+    });
+    g.restore();
+  },
+
   malWelt(g, kam) {
     if (!this.aktiv) return;
+    this.malWaende(g, kam);
     if (this.felix && (this.phase === 'felix' || this.phase === 'zwischen')) {
       g.save(); g.translate(-Math.round(kam), 0); this.malFelix(g); g.restore();
     }

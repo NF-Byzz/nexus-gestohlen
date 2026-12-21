@@ -27,6 +27,8 @@ DATA.eloboss = {
   name: 'ELO-HELL-WÄCHTER',
   arena: { links: 2, rechts: 17 },
   herzen: 3,
+  wandFarbe: '90,200,255',
+  musik: 'eloboss',
   dialoge: { nachFuesse: 'k2_elo_flame', nachSmite: 'k2_elo_sieg', tod: 'k2_elo_tod' },
   phasen: ['Phase 1: Tilt-Welle', 'Phase 3: Team-Finisher', ''],
   fuesse: {

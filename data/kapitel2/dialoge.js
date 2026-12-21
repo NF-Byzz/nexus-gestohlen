@@ -60,7 +60,15 @@ Object.assign(DATA.dialoge, {
       { gib: 'geduld' },
       { setze: 'geduld_erhalten' },
       { s: 'tilda', t: 'Sup-port!' },
-      { s: 'nele', t: 'Sag Patze, er soll nicht immer all in gehen. Das hat Tilda nämlich schon von ihm gelernt.' },
+      { s: 'nele', t: 'Und sag Patze, er soll nicht immer all in gehen. Tilda geht nämlich auch immer all in. Beim Brei.' },
+      { s: 'nele', t: 'Ergebnis: Sie kotzt danach ALLES voll. Mich. Den Teppich. Gestern sogar Lilo.' },
+      { s: 'tilda', t: 'All in! *bläh*' },
+      { s: 'player', t: {
+        david: 'Rein statistisch endet jedes All-in so. Danke, Tilda.',
+        marian: 'Das hat sie von Patze. Eindeutig nicht von mir.',
+        julia: 'Ich halte lieber Abstand. Ich hab heute nur ein Outfit.',
+        patze: 'Respekt, Tilda. Volles Commitment. Ohne Rücksicht auf Verluste.',
+      } },
     ],
     vorher: [
       { s: 'nele', t: [
@@ -71,7 +79,7 @@ Object.assign(DATA.dialoge, {
       { s: 'tilda', t: ['Ei-sen!', 'ff!', 'Wääärd!'] },
     ],
     danach: [
-      { s: 'nele', t: ['Viel Glück in der Promo!', 'Tilda sagt, Geduld wird überbewertet.', 'Wenn Patze all in geht: einfach weglaufen. Hab ich auch gelernt.'] },
+      { s: 'nele', t: ['Viel Glück in der Promo!', 'Tilda sagt, Geduld wird überbewertet.', 'Wenn Tilda all in geht: Abstand halten. Mindestens zwei Meter.', 'Patze und Tilda haben dieselbe Taktik. Nur Tilda räumt danach nicht auf.'] },
     ],
   },
 

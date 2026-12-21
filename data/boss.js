@@ -10,6 +10,7 @@ DATA.boss = {
   name: 'GRINCH-BARON',
   arena: { links: 2, rechts: 17 },   // Spieler bleibt zwischen diesen Kachel-Spalten
   herzen: 3,                         // Treffer, bis man in Phase 1 neu startet
+  wandFarbe: '220,70,200',           // Farbe der Arena-Wände (R,G,B)
   // Dialoge zwischen den Phasen (stehen in dialoge.js)
   dialoge: { nachFuesse: 'boss_phase2', nachSmite: 'boss_phase3', tod: 'boss_tod' },
   phasen: ['Phase 1: Watch your feet!', 'Phase 2: Smite-Duell', 'Phase 3: ff-Vote'],
