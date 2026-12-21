@@ -46,5 +46,23 @@ DATA.kapitel = [
     untertitel: 'Die Chroniken der Nudelfüßler',
     start: { gebiet: 'k3_party', spawn: 'start' },
     bereit: true,
+    abspann: {
+      titel: 'FROHES NEUES!',
+      untertitel: 'Die Nudelfüßler erinnern sich wieder. An alles. Leider auch an Emolgo.',
+      stats: [
+        ['Packs geöffnet', 'packs'], ['Arena-Niederlagen', 'arenaNiederlagen'], ['Blöcke abgebaut', 'abgebaut'],
+        ['Von Zischern gesprengt', 'weggesprengt'], ['Tode an der Fracht', 'eskorteTode'], ['Tode am Kern', 'sturmTode'],
+        ['Double-Up-Siege', 'tftSiege'], ['Generft worden', 'generft'],
+      ],
+      ehrungen: [
+        'Felix – Prophet (laut Felix)',
+        'David – 2.000 h Sturm-Nexus, 0 Rerolls',
+        'Marian – No pivot, no scout',
+        'Julia – Um Mitternacht wach!',
+        'Patze – Zwei Böller, ein Zeitstrudel',
+        'Raphael – Baut Emolgo neu. Aus Obsidian.',
+        'Duettgesang – 14 Curls für 14 Monate',
+      ],
+    },
   },
 ];

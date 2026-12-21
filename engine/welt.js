@@ -396,7 +396,8 @@ const Welt = (() => {
       s.idleT += dt;
     }
 
-    if (!blockiert && Input.pressed('ability')) { if (spieler.cd <= 0) Sound.sfx('faehigkeit'); faehigkeit(); }
+    if (!blockiert && Input.pressed('ability') && s.faehigkeitGesperrt) { UI.toast('Fähigkeit generft. Steht in den Patchnotes.', '#ff9a9a'); Sound.sfx('daneben'); }
+    else if (!blockiert && Input.pressed('ability')) { if (spieler.cd <= 0) Sound.sfx('faehigkeit'); faehigkeit(); }
 
     if (s.attached) {
       s.x = s.attached.px; s.y = s.attached.py; s.vx = 0; s.vy = 0;
@@ -421,7 +422,7 @@ const Welt = (() => {
     if (springt) s.sprungPuffer = 0.12; else s.sprungPuffer -= dt;
     s.coyote = s.amBoden ? 0.1 : s.coyote - dt;
     if (s.sprungPuffer > 0 && s.coyote > 0 && !s.schlaeft) {
-      s.vy = -PHYSIK.sprung; s.sprungPuffer = 0; s.coyote = 0;
+      s.vy = -PHYSIK.sprung * (s.sprungFaktor || 1); s.sprungPuffer = 0; s.coyote = 0;   // sprungFaktor: z. B. Nerf im Finale
       Sound.sfx('sprung');
     }
     if (!Input.held('jump') && s.vy < -110 && s.dashT <= 0) s.vy = -110; // kurzer Tastendruck = kleiner Sprung

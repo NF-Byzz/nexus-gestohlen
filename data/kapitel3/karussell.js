@@ -204,7 +204,7 @@ Object.assign(DATA.dialoge, {
       { gib: 'fragment6' },
       { quest: 'k3q6', fertig: true },
       { s: 'erzaehler', t: 'Sechs Fragmente. Die Zeit zieht dich zurück. Zurück zur Silvesterparty. Zurück zum großen Knall ...' },
-      { aktion: 'zeitreise', zu: 'k3_bald', spawn: 'start' },
+      { aktion: 'zeitreise', zu: 'k3_finale', spawn: 'start' },
     ],
   },
 });
