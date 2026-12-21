@@ -194,7 +194,7 @@ Object.assign(DATA.dialoge, {
       { gib: 'fragment2' },
       { quest: 'k3q2', fertig: true },
       { s: 'erzaehler', t: 'Das Erinnerungs-Fragment der Taverne leuchtet. Es zieht ... in eine Welt aus Klötzchen.' },
-      { aktion: 'zeitreise', zu: 'k3_bald', spawn: 'start' },
+      { aktion: 'zeitreise', zu: 'k3_kloetzchen', spawn: 'start' },
     ],
   },
 });

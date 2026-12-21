@@ -15,6 +15,7 @@ const Input = (() => {
     log: ['KeyJ'],
     pause: ['Escape', 'KeyP'],
     mute: ['KeyM'],
+    bauen: ['KeyF'],
   };
 
   const gehalten = new Set();   // aktuell gedrückte Tasten (code)

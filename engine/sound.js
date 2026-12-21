@@ -147,6 +147,7 @@ const Sound = (() => {
     karte: () => gleiten(500, 900, 0.08, 'triangle', 0.06),
     legendaer: () => folge(['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'], 0.09, 'square', 0.06),
     staub: () => folge(['E4', 'C4'], 0.1, 'triangle', 0.06),
+    zischen: () => rauschen(1.2, 0.06),
   };
   function sfx(name) { if (ctx && EFFEKTE[name]) EFFEKTE[name](); }
 

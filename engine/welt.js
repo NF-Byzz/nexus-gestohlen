@@ -3,7 +3,7 @@
 // =====================================================================
 const Welt = (() => {
   const T = 16, VW = 384, VH = 208;
-  const FEST = new Set(['#', '=', 'X']);
+  const FEST = new Set(['#', '=', 'X', 'H', 'L', 'B']);   // H = Holzstamm, L = Laub, B = Obsidian (unzerstörbar)
 
   // Spielphysik (zum Feintunen)
   const PHYSIK = {
@@ -68,6 +68,11 @@ const Welt = (() => {
     H = def.karte.length;
     B = Math.max(...def.karte.map(r => r.length));
     karte = def.karte.map(r => r.padEnd(B, '.'));
+    // Bereits gesprengte Bereiche bleiben gesprengt (gebiet.sprengzonen: { flag, x0, x1, y0, y1 })
+    for (const z of def.sprengzonen || []) {
+      if (!Spiel.flag(z.flag)) continue;
+      for (let ty = z.y0; ty <= z.y1; ty++) for (let tx = z.x0; tx <= z.x1; tx++) karte[ty] = karte[ty].slice(0, tx) + '.' + karte[ty].slice(tx + 1);
+    }
     kachelBild = kachelnRendern();
     raetselStand = {};
     effekte.length = 0;
@@ -156,6 +161,12 @@ const Welt = (() => {
       erde: '#4a3a24', erdeD: '#3a2c1a', stein: '#6a5a3a', schnee: '#c8b88a', schneeS: '#9a8a62', gras: '#6a7a3a',
       mond: false, aurora: false, flocke: '#d8c89a', flockeHoch: false, sepia: true,
     },
+    kloetzchen: {
+      bloecke: true, sonne: true, wolken: true,
+      himmel: ['#4a8ae4', '#7ab4f0', '#b4d8fc'], berge: '#6a96c8', bergSchnee: '#8ab0dc', huegel: '#3e7e3e',
+      erde: '#8a5a38', erdeD: '#7a4e30', stein: '#7a7a82', schnee: '#5aaa3a', schneeS: '#4a8a3a', gras: '#5aaa3a',
+      mond: false, aurora: false, flocke: 'rgba(255,255,255,0)', flockeHoch: false,
+    },
     taverne: {
       innen: true, wand: '#5a3a22', wandD: '#4a2e1a', balken: '#3a2214',
       himmel: ['#000', '#000', '#000'], berge: '#000', bergSchnee: '#000', huegel: '#000',
@@ -175,40 +186,76 @@ const Welt = (() => {
     const c = document.createElement('canvas');
     c.width = B * T; c.height = H * T;
     const g = c.getContext('2d');
-    for (let ty = 0; ty < H; ty++) {
-      for (let tx = 0; tx < B; tx++) {
-        const ch = karte[ty][tx];
-        const x = tx * T, y = ty * T;
-        if (ch === '#' || ch === '=') {
-          rect(g, x, y, T, T, ch === '#' ? th.erde : th.erdeD);
-          for (let k = 0; k < 4; k++) {
-            const h = hash(tx, ty, k);
-            rect(g, x + h % 14, y + (h >>> 5) % 14, 2, k === 0 ? 2 : 1, k < 2 ? th.stein : th.erdeD);
-          }
-          if (!istFest(tx, ty - 1)) {
-            for (let px = 0; px < T; px++) {
-              const hh = 3 + (hash(tx * 16 + px, ty) % 3 === 0 ? 1 : 0);
-              rect(g, x + px, y, 1, hh, th.schnee);
-              rect(g, x + px, y + hh, 1, 1, th.schneeS);
-              rect(g, x + px, y + hh + 1, 1, 1, th.gras);
-            }
-          }
-        } else if (ch === 'X') {
-          rect(g, x, y, T, T, '#5e5e72');
-          rect(g, x, y + 7, T, 1, '#44445a');
-          rect(g, x + ((ty % 2) ? 4 : 11), y, 1, 7, '#44445a');
-          rect(g, x + ((ty % 2) ? 11 : 4), y + 8, 1, 8, '#44445a');
-          if (!istFest(tx, ty - 1)) rect(g, x, y, T, 3, th.schnee);
-        } else if (ch === 'P') {
-          rect(g, x, y + 2, T, 5, '#7a4a28');
-          rect(g, x, y + 6, T, 1, '#4e2e18');
-          rect(g, x + (tx % 2 ? 5 : 10), y + 2, 1, 5, '#5a3820');
-          rect(g, x, y, T, 2, th.schnee);
-          rect(g, x + 2 + hash(tx) % 10, y + 2, 3, 1, th.schnee);
+    for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < B; tx++) zeichneKachel(g, tx, ty, th);
+    return c;
+  }
+
+  // Eine einzelne Kachel zeichnen (auch für Änderungen zur Laufzeit)
+  function zeichneKachel(g, tx, ty, th) {
+    const ch = karte[ty][tx];
+    const x = tx * T, y = ty * T;
+    if (th.bloecke) return zeichneBlock(g, ch, tx, ty, x, y);
+    if (ch === '#' || ch === '=') {
+      rect(g, x, y, T, T, ch === '#' ? th.erde : th.erdeD);
+      for (let k = 0; k < 4; k++) {
+        const h = hash(tx, ty, k);
+        rect(g, x + h % 14, y + (h >>> 5) % 14, 2, k === 0 ? 2 : 1, k < 2 ? th.stein : th.erdeD);
+      }
+      if (!istFest(tx, ty - 1)) {
+        for (let px = 0; px < T; px++) {
+          const hh = 3 + (hash(tx * 16 + px, ty) % 3 === 0 ? 1 : 0);
+          rect(g, x + px, y, 1, hh, th.schnee);
+          rect(g, x + px, y + hh, 1, 1, th.schneeS);
+          rect(g, x + px, y + hh + 1, 1, 1, th.gras);
         }
       }
+    } else if (ch === 'X') {
+      rect(g, x, y, T, T, '#5e5e72');
+      rect(g, x, y + 7, T, 1, '#44445a');
+      rect(g, x + ((ty % 2) ? 4 : 11), y, 1, 7, '#44445a');
+      rect(g, x + ((ty % 2) ? 11 : 4), y + 8, 1, 8, '#44445a');
+      if (!istFest(tx, ty - 1)) rect(g, x, y, T, 3, th.schnee);
+    } else if (ch === 'P') {
+      rect(g, x, y + 2, T, 5, '#7a4a28');
+      rect(g, x, y + 6, T, 1, '#4e2e18');
+      rect(g, x + (tx % 2 ? 5 : 10), y + 2, 1, 5, '#5a3820');
+      rect(g, x, y, T, 2, th.schnee);
+      rect(g, x + 2 + hash(tx) % 10, y + 2, 3, 1, th.schnee);
+    } else if ('HLB'.includes(ch)) {
+      zeichneBlock(g, ch, tx, ty, x, y);
     }
-    return c;
+  }
+
+  // Klötzchen-Optik: jede Kachel ein Block mit Pixel-Rauschen
+  const BLOCK_FARBEN = {
+    '=': ['#8a5a38', '#7a4e30', '#9a6a44'], 'X': ['#7a7a82', '#6a6a72', '#8a8a92'],
+    'H': ['#6a4a2a', '#5a3e22', '#7a5632'], 'L': ['#3a8a3a', '#2e7a2e', '#4a9a44'], 'B': ['#2a1a3a', '#1e1230', '#3a2a50'],
+  };
+  function zeichneBlock(g, ch, tx, ty, x, y) {
+    if (ch === '#') {   // Grasblock: Erde mit grüner Kante, wenn oben frei
+      zeichneBlock(g, '=', tx, ty, x, y);
+      if (!istFest(tx, ty - 1)) { rect(g, x, y, T, 4, '#5aaa3a'); for (let px = 0; px < T; px += 2) rect(g, x + px, y + 4, 1, 1 + hash(tx * 16 + px, ty) % 3, '#5aaa3a'); }
+      return;
+    }
+    const f = BLOCK_FARBEN[ch];
+    if (!f) return;
+    rect(g, x, y, T, T, f[0]);
+    for (let k = 0; k < 10; k++) { const h = hash(tx, ty, k); rect(g, x + (h % 8) * 2, y + ((h >>> 4) % 8) * 2, 2, 2, f[1 + (k % 2)]); }
+    if (ch === 'H') { rect(g, x + 3, y, 1, T, f[1]); rect(g, x + 10, y, 1, T, f[1]); }
+    if (ch === 'B') { rect(g, x + 2 + hash(tx, ty) % 8, y + 3 + hash(ty, tx) % 8, 3, 1, '#6a4a9a'); }
+    rect(g, x, y + T - 1, T, 1, 'rgba(0,0,0,0.15)');
+  }
+
+  // Kachel zur Laufzeit ändern (Abbauen, Bauen, Explosionen)
+  function setzeKachel(tx, ty, ch) {
+    if (ty < 0 || ty >= H || tx < 0 || tx >= B) return;
+    karte[ty] = karte[ty].slice(0, tx) + ch + karte[ty].slice(tx + 1);
+    const g = kachelBild.getContext('2d'), th = thema();
+    for (const yy of [ty, ty + 1]) {   // auch die Kachel darunter (Gras-/Schneekante)
+      if (yy >= H) continue;
+      g.clearRect(tx * T, yy * T, T, T);
+      zeichneKachel(g, tx, yy, th);
+    }
   }
 
   // ---------------- Physik ----------------
@@ -402,6 +449,7 @@ const Welt = (() => {
       case 'turm': return e.name || 'Turm';
       case 'tor': return 'Tor';
       case 'taste': return 'Drücken: ' + (e.label || e.name || 'Taste');
+      case 'aktion': return e.name || 'Benutzen';
       case 'schloss': return e.name || 'Zahlenschloss';
       case 'camp': return e.name + ' clearen';
       case 'rezept': return 'Kochen';
@@ -418,13 +466,15 @@ const Welt = (() => {
     if (BossKampf.aktiv) return false;   // im Bosskampf kein Anquatschen
     if (e.typ === 'boss') return true;
     if (e.typ === 'schloss') return !Spiel.flag((DATA.schloesser[e.schloss] || {}).flag);
-    return ['npc', 'schild', 'turm', 'taste'].includes(e.typ);
+    return ['npc', 'schild', 'turm', 'taste', 'aktion'].includes(e.typ);
   }
 
   function findeZiel() {
     let best = null, bd = Infinity;
     for (const e of objekte) {
       if (!interagierbar(e)) continue;
+      // In Bau-Gebieten nur ansprechen, was vor einem liegt (sonst wird E zum Abbauen genutzt)
+      if (def.bauen && (e.px - spieler.x) * spieler.blick < -4) continue;
       const reichweite = e.typ === 'tor' ? 28 : e.typ === 'boss' ? 40 : 22;
       const d = Math.abs(e.px - spieler.x);
       if (d < reichweite && d < bd && Math.abs(e.py - spieler.y) < 34) { bd = d; best = e; }
@@ -457,6 +507,9 @@ const Welt = (() => {
         break;
       case 'schloss':
         UI.oeffneSchloss(e.schloss);
+        break;
+      case 'aktion':
+        Spiel.hook(e.aktion, e);
         break;
       case 'camp':
         campClearen(e);
@@ -740,6 +793,14 @@ const Welt = (() => {
     g.globalAlpha = 1;
 
     if (th.feuerwerk) malFeuerwerk(g, t);
+    if (th.sonne) { const sx = 300 - kam * 0.02; rect(g, sx - 12, 18, 24, 24, '#fff4a0'); rect(g, sx - 8, 22, 16, 16, '#ffffff'); }
+    if (th.wolken) {
+      for (let i = 0; i < 6; i++) {
+        const w = 40 + (i * 23) % 30, wx = ((i * 97 - kam * 0.15 - t * 4) % (VW + 120) + VW + 120) % (VW + 120) - 60;
+        const wy = 20 + (i * 37) % 50;
+        g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(Math.round(wx), wy, w, 8); g.fillRect(Math.round(wx) + 8, wy - 6, w - 16, 6);
+      }
+    }
     if (th.strobo) {
       const farben = ['255,40,160', '60,200,255', '160,80,255', '255,220,60'];
       for (let i = 0; i < 4; i++) {
@@ -1320,6 +1381,47 @@ const Welt = (() => {
     g.fillStyle = `rgba(255,240,180,${0.15 + 0.08 * Math.sin(zeit * 3)})`; g.fillRect(x - 20, 0, 40, y - 10);
   }
 
+  // ---------- Klötzchenwelt ----------
+  function malWerkbank(g, x, y) {
+    rect(g, x - 8, y - 16, 16, 16, '#8a5a38'); rect(g, x - 8, y - 16, 16, 4, '#b47a4a');
+    for (let i = 0; i < 3; i++) rect(g, x - 6 + i * 5, y - 15, 3, 2, '#5a3a22');
+    rect(g, x - 6, y - 9, 4, 6, '#3a2a1a'); rect(g, x + 2, y - 9, 4, 6, '#6a6a72');
+  }
+  function malTntKiste(g, x, y) {
+    rect(g, x - 8, y - 16, 16, 16, '#d0302a'); rect(g, x - 8, y - 11, 16, 6, '#f4f4f4');
+    rect(g, x - 6, y - 10, 2, 4, '#1a1a1a'); rect(g, x - 3, y - 10, 2, 4, '#1a1a1a'); rect(g, x, y - 10, 2, 4, '#1a1a1a'); rect(g, x + 3, y - 10, 2, 4, '#1a1a1a');
+    if (!Spiel.hat('tnt') && !Spiel.flag('wand_gesprengt')) { g.globalAlpha = 0.35; }
+    g.globalAlpha = 1;
+  }
+  // Raphaels Statue: ein gelb-schwarzes Elektro-Flughörnchen aus Blöcken
+  function malEmolgo(g, x, y, kaputt) {
+    const B = 4;
+    if (kaputt) {
+      const farben = ['#ffd24a', '#1a1a1a', '#f4f4f4'];
+      for (let i = 0; i < 14; i++) rect(g, x - 20 + (hash(i, 3) % 40), y - 4 - (hash(i, 5) % 8), B, B, farben[i % 3]);
+      rect(g, x + 4, y - 18, B, 12, '#1a1a1a'); rect(g, x + 4, y - 22, B, 4, '#ffd24a');   // ein Ohr steht noch
+      return;
+    }
+    const muster = [
+      '..ss.......ss..', '.sss.......sss.', '.syss.....ssys.', '..sswwwwwwwss..', '..swwkwwwkwws..', '..swwwwrwwwws..',
+      'yyyswwwwwwwsyyy', 'yyyysssssssyyyy', 'yyyyysssssyyyyy', '.yyyysssssyyyy.', '....ss...ss....', '....ss...ss....',
+    ];
+    const pal = { s: '#1a1a1a', y: '#ffd24a', w: '#f4f4f4', k: '#3a2a6a', r: '#e05a7a' };
+    muster.forEach((z, zy) => [...z].forEach((ch, zx) => { if (pal[ch]) rect(g, x - 30 + zx * B, y - muster.length * B + zy * B, B, B, pal[ch]); }));
+    rect(g, x - 34, y - 4, 68, 4, '#6a6a72');   // Sockel
+  }
+  // Patzes Haus im Bau (Rahmen, halbes Dach)
+  function malHaus(g, x, y) {
+    rect(g, x - 28, y - 40, 4, 40, '#6a4a2a'); rect(g, x + 24, y - 40, 4, 40, '#6a4a2a');
+    for (let i = 0; i < 6; i++) rect(g, x - 24 + i * 8, y - 40 + (i % 2) * 2, 8, 4, '#8a5a38');
+    for (let r = 0; r < 4; r++) rect(g, x - 28, y - 16 + r * 4, 20, 4, r % 2 ? '#7a5632' : '#8a6a42');
+    rect(g, x - 30, y - 52, 30, 4, '#a85a3a'); rect(g, x - 24, y - 56, 18, 4, '#a85a3a');   // halbes Dach
+    rect(g, x + 8, y - 22, 10, 10, '#7ab4f0'); rect(g, x + 12, y - 22, 2, 10, '#6a4a2a');  // Fenster
+  }
+  function malTruhe(g, x, y) {
+    rect(g, x - 8, y - 12, 16, 12, '#8a5a38'); rect(g, x - 8, y - 12, 16, 3, '#6a4a2a'); rect(g, x - 1, y - 8, 2, 3, '#ffd24a');
+  }
+
   // Patzes Gartenzaun (halb fertig)
   function malZaun(g, x, y) {
     for (let i = 0; i < 4; i++) {
@@ -1368,6 +1470,11 @@ const Welt = (() => {
         else if (e.art === 'tanzkarten') malTanzkarten(g, e.px, e.py);
         else if (e.art === 'boeller') malBoeller(g, e.px, e.py);
         else if (e.art === 'podest') malPodest(g, e.px, e.py);
+        else if (e.art === 'werkbank') malWerkbank(g, e.px, e.py);
+        else if (e.art === 'tntkiste') malTntKiste(g, e.px, e.py);
+        else if (e.art === 'emolgo') malEmolgo(g, e.px, e.py, Spiel.flag('emolgo_weg'));
+        else if (e.art === 'haus') malHaus(g, e.px, e.py);
+        else if (e.art === 'truhe') malTruhe(g, e.px, e.py);
         break;
       case 'schild':
         if (e.art === 'brunnen') malBrunnen(g, e.px, e.py);
@@ -1388,6 +1495,7 @@ const Welt = (() => {
       case 'npc': malNpc(g, e); break;
       case 'boss': malBoss(g, e); break;
       case 'kristall': malKristall(g, e); break;
+      case 'aktion': malObjekt(g, Object.assign({}, e, { typ: 'deko' })); break;
       case 'hund': malHund(g, e); break;
       case 'taste': malTaste(g, e, turmAn(e)); break;
       case 'schloss': malSchloss(g, e); break;
@@ -1402,7 +1510,7 @@ const Welt = (() => {
     g.save();
     g.translate(-kam, 0);
     // Hintergrund-Objekte zuerst, Figuren danach
-    const reihenfolge = ['deko', 'schild', 'turm', 'taste', 'schloss', 'tor', 'rezept', 'camp', 'item', 'kristall', 'boss', 'npc', 'hund'];
+    const reihenfolge = ['deko', 'aktion', 'schild', 'turm', 'taste', 'schloss', 'tor', 'rezept', 'camp', 'item', 'kristall', 'boss', 'npc', 'hund'];
     for (const typ of reihenfolge)
       for (const e of objekte)
         if (e.typ === typ && sichtbar(e) && e.px > kam - 80 && e.px < kam + VW + 80) malObjekt(g, e);
@@ -1540,6 +1648,8 @@ const Welt = (() => {
     get gebietId() { return gebietId; },
     get kamX() { return kamX; },
     bodenPixel: tx => bodenZeile(tx) * T,
+    kachel, istFest, setzeKachel,
+    get breite() { return B; }, get hoehe() { return H; },
     setzePlattformen: liste => { dynPlattformen = liste || []; },
     get objekte() { return objekte; },
     zielName,
