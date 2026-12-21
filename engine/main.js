@@ -258,6 +258,7 @@ const Spiel = {
       },
       // { aktion: 'explosion', x, y, r, obsidian: true }
       explosion: () => Bloecke.explosion(st.x, st.y, st.r || 3, !!st.obsidian),
+      potg: () => UI.oeffne('potg', st),      // { aktion: 'potg', danach: 'dialogId' }
       packopening: () => UI.oeffne('packs', st),     // { aktion: 'packopening', danach: 'dialogId' }
       kartenduell: () => UI.oeffne('duell', st),     // { aktion: 'kartenduell', duell: 'timo', sieg: 'dialogId', niederlage: 'dialogId' }
       kartenspiel: () => UI.oeffne('karten'),
@@ -321,13 +322,14 @@ const Spiel = {
         if (Spiel.zr) { Spiel.updateZeitreise(dt); Welt.update(dt, true); break; }
         if (Spiel.fade) { Spiel.updateFade(dt); Welt.update(dt, true); break; }
         if (UI.overlay) { UI.overlayUpdate(dt); break; }
-        if (Dialog.aktiv) { Dialog.update(dt); Welt.update(dt, true); Bloecke.update(dt, true); break; }
+        if (Dialog.aktiv) { Dialog.update(dt); Welt.update(dt, true); Bloecke.update(dt, true); Eskorte.update(dt, true); break; }
         if (Input.pressed('pause')) { UI.oeffne('pause'); break; }
         if (Input.pressed('inv')) { UI.oeffne('inventar'); break; }
         if (Input.pressed('log')) { UI.oeffne('questlog'); break; }
         Welt.update(dt, BossKampf.sperrtSpieler());
         BossKampf.update(dt);
         Bloecke.update(dt, false);
+        Eskorte.update(dt, false);
         break;
     }
   }
@@ -381,7 +383,7 @@ const Spiel = {
 
   function render() {
     G.imageSmoothingEnabled = false;
-    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Welt.malEffekte(G); }
+    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Welt.malEffekte(G); }
     else Welt.malKulisse(G, zeit);
     if (Spiel.zr) malZeitstrudel(Spiel.zr);
 
@@ -394,6 +396,7 @@ const Spiel = {
     UI.setze(M, S, OX, OY);
     UI.mal(Spiel.szene);
     Bloecke.malHUD();
+    Eskorte.malHUD();
 
     if (Spiel.fade) {
       M.fillStyle = `rgba(5,3,10,${Math.min(1, Spiel.fade.t / 0.35)})`;
@@ -414,4 +417,6 @@ const Spiel = {
 
   // Für Debugging in der Browser-Konsole: Spiel, Welt, DATA
   window.Spiel = Spiel;
+  // Für Tests: n Frames ohne Bildschirm weiterschalten
+  window.Takt = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { Input.update(); update(dt); } render(); };
 })();

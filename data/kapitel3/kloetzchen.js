@@ -132,7 +132,7 @@ Object.assign(DATA.dialoge, {
     start: [
       { s: 'erzaehler', t: 'In der Truhe liegt ein Erinnerungs-Fragment. Darauf: ein gelbes Flughörnchen und eine Explosion.' },
       { s: 'erzaehler', t: 'Es zieht dich weiter ...' },
-      { aktion: 'zeitreise', zu: 'k3_bald', spawn: 'start' },
+      { aktion: 'zeitreise', zu: 'k3_eskorte', spawn: 'start' },
     ],
   },
 });

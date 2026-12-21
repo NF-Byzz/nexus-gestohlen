@@ -173,6 +173,13 @@ const Welt = (() => {
       erde: '#6a4428', erdeD: '#4a2e1a', stein: '#7a5a3a', schnee: '#8a5a32', schneeS: '#6a4428', gras: '#3a2214',
       mond: false, aurora: false, flocke: '#ffb04a', flockeHoch: true,
     },
+    // Hero-Shooter-Epoche: Abendrot über einer Hafenstadt
+    eskorte: {
+      abendsonne: true, skyline: true,
+      himmel: ['#2a1a4a', '#c8506a', '#ffb06a'], berge: '#4a2a5a', bergSchnee: '#7a4a7a', huegel: '#2a1a3a',
+      erde: '#6a6a74', erdeD: '#55555e', stein: '#8a8a94', schnee: '#c8c0b8', schneeS: '#a8a098', gras: '#e8a04a',
+      mond: false, aurora: false, flocke: 'rgba(255,255,255,0)', flockeHoch: false,
+    },
     grube: {
       himmel: ['#12060f', '#2e0c26', '#541a3a'], berge: '#2c1028', bergSchnee: '#5a2448', huegel: '#1c0a18',
       erde: '#3a2436', erdeD: '#2a1828', stein: '#4e2e48', schnee: '#dccbee', schneeS: '#9a84b8', gras: '#7a2a4a',
@@ -793,6 +800,17 @@ const Welt = (() => {
     g.globalAlpha = 1;
 
     if (th.feuerwerk) malFeuerwerk(g, t);
+    if (th.abendsonne) {
+      const sx = 290 - kam * 0.02;
+      for (let k = 0; k < 14; k++) { const w = Math.round(Math.sqrt(196 - (k - 7) ** 2) * 2); rect(g, sx - w / 2, 70 + k * 2, w, 2, k < 7 ? '#ffe8a0' : '#ffc86a'); }
+    }
+    if (th.skyline) {
+      for (let i = 0; i < 22; i++) {
+        const bw = 14 + (i * 7) % 12, bh = 30 + (i * 53) % 50, bx = ((i * 31 - kam * 0.25) % (VW + 60) + VW + 60) % (VW + 60) - 30;
+        rect(g, bx, 150 - bh, bw, bh + 60, '#3a2448');
+        for (let fy = 150 - bh + 4; fy < 146; fy += 6) for (let fx = bx + 3; fx < bx + bw - 3; fx += 5) if (((fx * 7 + fy * 3 + i) | 0) % 4 === 0) rect(g, fx, fy, 2, 2, '#ffd27a');
+      }
+    }
     if (th.sonne) { const sx = 300 - kam * 0.02; rect(g, sx - 12, 18, 24, 24, '#fff4a0'); rect(g, sx - 8, 22, 16, 16, '#ffffff'); }
     if (th.wolken) {
       for (let i = 0; i < 6; i++) {

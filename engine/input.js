@@ -16,6 +16,7 @@ const Input = (() => {
     pause: ['Escape', 'KeyP'],
     mute: ['KeyM'],
     bauen: ['KeyF'],
+    ult: ['KeyR'],          // Ultimate (Fracht-Eskorte)
   };
 
   const gehalten = new Set();   // aktuell gedrückte Tasten (code)
