@@ -117,7 +117,7 @@ Object.assign(DATA.dialoge, {
       { gib: 'fragment5' },
       { quest: 'k3q5', fertig: true },
       { s: 'erzaehler', t: 'Es zieht dich weiter ...' },
-      { aktion: 'zeitreise', zu: 'k3_bald', spawn: 'start' },
+      { aktion: 'zeitreise', zu: 'k3_karussell', spawn: 'start' },
     ],
   },
 });

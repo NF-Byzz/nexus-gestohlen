@@ -187,6 +187,13 @@ const Welt = (() => {
       erde: '#3a3048', erdeD: '#2a2238', stein: '#5a4a6a', schnee: '#8a7ab0', schneeS: '#6a5a90', gras: '#7a5ac8',
       mond: false, aurora: true, flocke: '#c8a8ff', flockeHoch: true,
     },
+    // Karussell: schwebende Arena über den Wolken
+    karussell: {
+      wolken: true,
+      himmel: ['#1a1446', '#5a3a8a', '#e08ac0'], berge: '#3a2a6a', bergSchnee: '#8a6ac8', huegel: '#2a1e50',
+      erde: '#5a4a8a', erdeD: '#4a3a74', stein: '#7a6aa8', schnee: '#ffd8f0', schneeS: '#d8a8d8', gras: '#ff8ac8',
+      mond: true, aurora: false, flocke: '#ffe68a', flockeHoch: true,
+    },
     grube: {
       himmel: ['#12060f', '#2e0c26', '#541a3a'], berge: '#2c1028', bergSchnee: '#5a2448', huegel: '#1c0a18',
       erde: '#3a2436', erdeD: '#2a1828', stein: '#4e2e48', schnee: '#dccbee', schneeS: '#9a84b8', gras: '#7a2a4a',
@@ -1511,6 +1518,7 @@ const Welt = (() => {
         else if (e.art === 'emolgo') malEmolgo(g, e.px, e.py, Spiel.flag('emolgo_weg'));
         else if (e.art === 'haus') malHaus(g, e.px, e.py);
         else if (e.art === 'truhe') malTruhe(g, e.px, e.py);
+        else if (window.DekoExtra && DekoExtra[e.art]) DekoExtra[e.art](g, e.px, e.py, e);   // Deko aus anderen Modulen
         break;
       case 'schild':
         if (e.art === 'brunnen') malBrunnen(g, e.px, e.py);

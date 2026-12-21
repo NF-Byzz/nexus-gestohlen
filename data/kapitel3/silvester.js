@@ -210,7 +210,7 @@ Object.assign(DATA.gebiete, {
     beimBetreten: 'k3_bald_text',
     spawns: { start: { x: 3 } },
     karte: ['', '', '', '', '', '', '', '', '', '', '', '#'.repeat(24), '='.repeat(24)],
-    objekte: [{ typ: 'schild', x: 8, text: 'ZEITSTROM. Hier entsteht gerade: das Karussell. Duettgesang macht schon mal Bizeps-Curls.' }],
+    objekte: [{ typ: 'schild', x: 8, text: 'ZEITSTROM. Hier entsteht gerade: das Silvester-Finale. Der Ober-Patch-Gott schreibt schon die Patchnotes.' }],
   },
 });
 DATA.dialoge.k3_bald_text = { start: [{ s: 'erzaehler', t: 'Der Zeitstrom ist hier noch eine Baustelle. Die nächste Epoche kommt in der nächsten Etappe.' }] };

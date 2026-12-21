@@ -258,7 +258,9 @@ const Spiel = {
       },
       // { aktion: 'explosion', x, y, r, obsidian: true }
       explosion: () => Bloecke.explosion(st.x, st.y, st.r || 3, !!st.obsidian),
-      potg: () => UI.oeffne('potg', st),      // { aktion: 'potg', danach: 'dialogId' }
+      potg: () => UI.oeffne('potg', st),
+      karussell: () => Karussell.starte('karussell', st),
+      tftshop: () => Karussell.starte('tftshop', st),      // { aktion: 'potg', danach: 'dialogId' }
       packopening: () => UI.oeffne('packs', st),     // { aktion: 'packopening', danach: 'dialogId' }
       kartenduell: () => UI.oeffne('duell', st),     // { aktion: 'kartenduell', duell: 'timo', sieg: 'dialogId', niederlage: 'dialogId' }
       kartenspiel: () => UI.oeffne('karten'),
