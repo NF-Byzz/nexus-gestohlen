@@ -1,0 +1,18 @@
+EIGENE LIEDER FUER DEN BARDEN-HAI
+
+Lege hier MP3-Dateien ab, die dir gehoeren (z. B. bei Bandcamp geladen).
+Das Spiel nimmt dann die MP3 statt der eingebauten 8-Bit-Melodie.
+
+Dateiname           Lied
+chugga-1.mp3        The Little Chugga That Could
+jeeves.mp3          Jeeves Just Wants to Help
+thrall.mp3          Thrall's Theme
+chugga-2.mp3        The Little Chugga Strikes Back (Jaina's Theme)
+naxxramas.mp3       Naxxramus Adventures (Kel'thuzad's Theme)
+holy-fire.mp3       Holy Fire (Anduin's Theme)
+gnomes.mp3          For the Gnomes!
+azeroth.mp3         Just Another Day in Azeroth (Malfurion's Theme)
+
+Album: https://bardshark.bandcamp.com/album/hearthstone-mix
+Die MP3s sind urheberrechtlich geschuetzt und werden per .gitignore
+nicht zu GitHub hochgeladen. Sie laufen also nur auf deinem Rechner.

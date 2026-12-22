@@ -268,7 +268,15 @@ const Eskorte = (() => {
         if (b.trefferT > 0) r(g, b.x - 8, b.y - 24, 16, 24, 'rgba(255,255,255,0.5)');
       }
       for (const w of st.wellen) {   // kleine Drachen-Schlangen
-        for (let k = 0; k < 5; k++) r(g, w.x - w.dir * k * 4, by - 6 - Math.sin(zeit * 12 + k) * 3, 4, 4, k === 0 ? '#7affd8' : '#3ac8a8');
+        // Blauer Geisterdrache: leuchtender Körper, Kopf mit Hörnern und Maul
+        for (let k = 11; k >= 0; k--) {
+          const dx = w.x - w.dir * k * 4, dy = by - 8 - Math.sin(zeit * 12 - k * 0.7) * 3, d = k > 8 ? 3 : 6;
+          r(g, dx - 4, dy - 2, 8, d + 4, 'rgba(90,170,255,.25)'); r(g, dx - 2, dy, 4, d, k % 2 ? '#3a8aff' : '#7ac8ff');
+          if (k % 3 === 1) r(g, dx - 1, dy - 2, 2, 2, '#d8f4ff');
+        }
+        const kx = w.x + w.dir * 3, ky = by - 10 - Math.sin(zeit * 12) * 3, auf = Math.sin(zeit * 16) > 0 ? 2 : 0;
+        r(g, kx - 4, ky, 8, 5, '#9adcff'); r(g, kx + (w.dir > 0 ? 3 : -7), ky + 1 - auf, 4, 2, '#9adcff'); r(g, kx + (w.dir > 0 ? 3 : -7), ky + 4 + auf / 2, 4, 1, '#9adcff');
+        r(g, kx, ky + 1, 1, 1, '#ffffff'); r(g, kx - w.dir * 4, ky - 3, 2, 3, '#e8f8ff'); r(g, kx - w.dir * 7, ky - 4, 2, 2, '#e8f8ff');
       }
     }
     for (const p of st.schuesse) r(g, p.x - 2, p.y - 1, 4, 2, '#7ad8ff');

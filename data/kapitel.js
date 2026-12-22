@@ -52,7 +52,7 @@ DATA.kapitel = [
       stats: [
         ['Packs geöffnet', 'packs'], ['Arena-Niederlagen', 'arenaNiederlagen'], ['Blöcke abgebaut', 'abgebaut'],
         ['Von Zischern gesprengt', 'weggesprengt'], ['Tode an der Fracht', 'eskorteTode'], ['Tode am Kern', 'sturmTode'],
-        ['Double-Up-Siege', 'tftSiege'], ['Generft worden', 'generft'],
+        ['Double-Up-Siege', 'tftSiege'], ['Generft worden', 'generft'], ['Easter Eggs', 'easterEggs'],
       ],
       ehrungen: [
         'Felix – Prophet (laut Felix)',

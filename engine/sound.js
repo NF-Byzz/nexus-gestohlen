@@ -15,6 +15,7 @@ const Sound = (() => {
   function setzeStufe(art, wert) {
     stufen[art] = Math.max(0, Math.min(10, Math.round(wert)));
     try { localStorage.setItem('nexusGestohlen_lautstaerke', JSON.stringify(stufen)); } catch (e) { /* egal */ }
+    if (datei) datei.volume = dateiLaut();
     if (ctx) {
       musikBus.gain.setTargetAtTime(musikGain(), ctx.currentTime, 0.02);
       sfxBus.gain.setTargetAtTime(effektGain(), ctx.currentTime, 0.02);
@@ -41,6 +42,7 @@ const Sound = (() => {
     an = !an;
     try { localStorage.setItem('nexusGestohlen_ton', an ? 'an' : 'aus'); } catch (e) { /* egal */ }
     if (master) master.gain.setTargetAtTime(an ? 1 : 0, ctx.currentTime, 0.02);
+    if (datei) datei.volume = dateiLaut();
     return an;
   }
 
@@ -73,12 +75,25 @@ const Sound = (() => {
 
   // ---------- Musik-Sequencer ----------
   let aktuell = null, spuren = [], cache = {};
+  // Optionale eigene Musikdatei (musik: { datei: 'musik/eigene/x.mp3' }). Fehlt sie, spielt die 8-Bit-Melodie.
+  let datei = null;
+  const dateiFehlt = {};
+  const dateiLaut = () => an ? Math.min(1, stufen.musik / 10) : 0;
+  function dateiStarten(name, pfad) {
+    const a = datei = new Audio(pfad);
+    a.loop = true; a.volume = dateiLaut();
+    const ersatz = () => { if (dateiFehlt[pfad]) return; dateiFehlt[pfad] = true; if (datei === a) { datei = null; aktuell = null; musik(name); } };
+    a.onerror = ersatz;
+    a.play().catch(e => { if (e.name !== 'AbortError') ersatz(); });
+  }
   function musik(name) {
     if (name === aktuell) return;
     aktuell = name;
     spuren = [];
+    if (datei) { datei.pause(); datei = null; }
     const def = DATA.musik[name];
     if (!def || !ctx) return;
+    if (def.datei && !dateiFehlt[def.datei]) return dateiStarten(name, def.datei);
     if (!cache[name]) cache[name] = def.stimmen.map(s => parse(s.noten));
     const schlag = 60 / def.bpm;
     const start = ctx.currentTime + 0.1;
@@ -87,14 +102,15 @@ const Sound = (() => {
   function planen() {
     if (!ctx) return;
     // Musik nachholen, falls sie vor dem Entsperren gewählt wurde
-    if (aktuell && !spuren.length && DATA.musik[aktuell]) { const n = aktuell; aktuell = null; musik(n); }
+    if (aktuell && !spuren.length && !datei && DATA.musik[aktuell]) { const n = aktuell; aktuell = null; musik(n); }
     const bis = ctx.currentTime + 0.15;
     for (const sp of spuren) {
       if (sp.zeit < ctx.currentTime - 0.2) sp.zeit = ctx.currentTime + 0.05;   // nach Tab-Pause nicht nachholen
       while (sp.zeit < bis) {
         const n = sp.noten[sp.idx];
         const dauer = n.d * sp.schlag;
-        ton(n.f, sp.zeit, dauer * 0.92, sp.welle, sp.vol, musikBus);
+        if (sp.welle === 'rauschen') { if (n.f) rauschen(Math.min(0.09, dauer * 0.5), sp.vol, sp.zeit, musikBus); }   // Schlagzeug
+        else ton(n.f, sp.zeit, dauer * 0.92, sp.welle, sp.vol, musikBus);
         sp.zeit += dauer;
         sp.idx = (sp.idx + 1) % sp.noten.length;
       }
@@ -114,14 +130,14 @@ const Sound = (() => {
     o.connect(g); g.connect(sfxBus);
     o.start(t); o.stop(t + dauer + 0.02);
   }
-  function rauschen(dauer, vol) {
+  function rauschen(dauer, vol, start, bus) {
     if (!ctx) return;
-    const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * dauer);
+    const t = start || ctx.currentTime, n = Math.floor(ctx.sampleRate * dauer);
     const buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf; g.gain.value = vol;
-    src.connect(g); g.connect(sfxBus); src.start(t);
+    src.connect(g); g.connect(bus || sfxBus); src.start(t);
   }
   function folge(noten, abstand, welle, vol) {
     if (!ctx) return;
@@ -148,6 +164,8 @@ const Sound = (() => {
     legendaer: () => folge(['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'], 0.09, 'square', 0.06),
     staub: () => folge(['E4', 'C4'], 0.1, 'triangle', 0.06),
     zischen: () => rauschen(1.2, 0.06),
+    murloc: () => { for (let i = 0; i < 9; i++) ton(170 + (i % 3) * 70 + Math.random() * 60, ctx.currentTime + i * 0.07, 0.06, 'sawtooth', 0.07, sfxBus); },
+    glocke: () => { [110, 221, 277, 440].forEach((f, i) => ton(f, ctx.currentTime, 3 - i * 0.5, 'sine', 0.12 / (i + 1), sfxBus)); },
   };
   function sfx(name) { if (ctx && EFFEKTE[name]) EFFEKTE[name](); }
 

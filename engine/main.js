@@ -16,6 +16,7 @@ const Spiel = {
   questReihenfolge: [],
   stats: {},
   fade: null,
+  jukebox: null,           // gewähltes Lied in der Taverne
 
   // ---------------- Spielstart ----------------
   kapitelDef(id = this.kapitel) { return DATA.kapitel.find(k => k.id === id) || DATA.kapitel[0]; },
@@ -258,6 +259,8 @@ const Spiel = {
       },
       // { aktion: 'explosion', x, y, r, obsidian: true }
       explosion: () => Bloecke.explosion(st.x, st.y, st.r || 3, !!st.obsidian),
+      fund: () => Kulisse.fund(st),                      // Easter Egg: { typ: 'aktion', aktion: 'fund', fund: 'id' }
+      jukebox: () => { this.jukebox = st.lied || null; }, // { aktion: 'jukebox', lied: 'lied_chugga1' }
       potg: () => UI.oeffne('potg', st),
       karussell: () => Karussell.starte('karussell', st),
       tftshop: () => Karussell.starte('tftshop', st),
@@ -305,6 +308,7 @@ const Spiel = {
     const sz = Spiel.szene;
     if (sz === 'titel' || sz === 'auswahl' || sz === 'ende') return Sound.musik('titel');
     if (BossKampf.aktiv) return Sound.musik(BossKampf.felix ? 'felix' : (BossKampf.cfg.musik || 'boss'));
+    if (Spiel.jukebox && Spiel.gebietId === 'k3_taverne') return Sound.musik(Spiel.jukebox);   // Wunschlied des Barden-Hais
     Sound.musik((DATA.musikGebiet || {})[Spiel.gebietId] || 'lane');
   }
 
@@ -333,6 +337,7 @@ const Spiel = {
         BossKampf.update(dt);
         Bloecke.update(dt, false);
         Eskorte.update(dt, false);
+        Kulisse.update(dt);
         Sturm.update(dt, false);
         Finale.update(dt, false);
         break;

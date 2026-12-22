@@ -2,3 +2,7 @@
 .claude/
 GDD.md
 ANLEITUNG.md
+
+# Eigene MP3s (urheberrechtlich geschuetzt) nie hochladen
+musik/eigene/*
+!musik/eigene/LIESMICH.txt

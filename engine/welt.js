@@ -152,44 +152,47 @@ const Welt = (() => {
     },
     // Kapitel 3
     party: {
+      mitte: 'party', lebendig: true,
       himmel: ['#05081c', '#121a40', '#24285a'], berge: '#0c1028', bergSchnee: '#4a5490', huegel: '#080a1a',
       erde: '#3a2e2a', erdeD: '#2a201c', stein: '#5a4a44', schnee: '#eef4ff', schneeS: '#b9c9ea', gras: '#3c7a3a',
       mond: true, aurora: false, flocke: '#ffffff', flockeHoch: false, feuerwerk: true,
     },
     retro: {
+      mitte: 'retro', lebendig: true,
       himmel: ['#2a2418', '#4a3e28', '#6a5a3a'], berge: '#3a3222', bergSchnee: '#8a7a5a', huegel: '#2a2418',
       erde: '#4a3a24', erdeD: '#3a2c1a', stein: '#6a5a3a', schnee: '#c8b88a', schneeS: '#9a8a62', gras: '#6a7a3a',
       mond: false, aurora: false, flocke: '#d8c89a', flockeHoch: false, sepia: true,
     },
     kloetzchen: {
-      bloecke: true, sonne: true, wolken: true,
+      bloecke: true, sonne: true, wolken: true, mitte: 'klotz', lebendig: true,
       himmel: ['#4a8ae4', '#7ab4f0', '#b4d8fc'], berge: '#6a96c8', bergSchnee: '#8ab0dc', huegel: '#3e7e3e',
       erde: '#8a5a38', erdeD: '#7a4e30', stein: '#7a7a82', schnee: '#5aaa3a', schneeS: '#4a8a3a', gras: '#5aaa3a',
       mond: false, aurora: false, flocke: 'rgba(255,255,255,0)', flockeHoch: false,
     },
     taverne: {
+      kulisse: 'taverne', vorne: 'taverne', lebendig: true,
       innen: true, wand: '#5a3a22', wandD: '#4a2e1a', balken: '#3a2214',
       himmel: ['#000', '#000', '#000'], berge: '#000', bergSchnee: '#000', huegel: '#000',
       erde: '#6a4428', erdeD: '#4a2e1a', stein: '#7a5a3a', schnee: '#8a5a32', schneeS: '#6a4428', gras: '#3a2214',
       mond: false, aurora: false, flocke: '#ffb04a', flockeHoch: true,
     },
-    // Hero-Shooter-Epoche: Abendrot über einer Hafenstadt
+    // Hero-Shooter-Epoche: Hanamura (Hintergrund: Kulisse.himmel.hanamura)
     eskorte: {
-      abendsonne: true, skyline: true,
-      himmel: ['#2a1a4a', '#c8506a', '#ffb06a'], berge: '#4a2a5a', bergSchnee: '#7a4a7a', huegel: '#2a1a3a',
-      erde: '#6a6a74', erdeD: '#55555e', stein: '#8a8a94', schnee: '#c8c0b8', schneeS: '#a8a098', gras: '#e8a04a',
-      mond: false, aurora: false, flocke: 'rgba(255,255,255,0)', flockeHoch: false,
+      kulisse: 'hanamura', vorne: 'hanamura', lebendig: true,
+      himmel: ['#5a9ad8', '#a8d0ec', '#f8e0d8'], berge: '#7ea890', bergSchnee: '#f4f8ff', huegel: '#56607c',
+      erde: '#8a8690', erdeD: '#6e6a76', stein: '#a5a1aa', schnee: '#d8d0c4', schneeS: '#b8aea4', gras: '#5e5a66',
+      mond: false, aurora: false, flocke: '#ffb8d0', flockeHoch: false,
     },
     // Sturm-Nexus: violetter Gewitterhimmel
     sturm: {
-      blitze: true,
+      blitze: true, mitte: 'hollow', vorne: 'hollow', lebendig: true,
       himmel: ['#0e0820', '#2a1450', '#4a2a7a'], berge: '#1a0e34', bergSchnee: '#6a4aa8', huegel: '#120a26',
       erde: '#3a3048', erdeD: '#2a2238', stein: '#5a4a6a', schnee: '#8a7ab0', schneeS: '#6a5a90', gras: '#7a5ac8',
       mond: false, aurora: true, flocke: '#c8a8ff', flockeHoch: true,
     },
     // Karussell: schwebende Arena über den Wolken
     karussell: {
-      wolken: true,
+      wolken: true, mitte: 'arena', lebendig: true,
       himmel: ['#1a1446', '#5a3a8a', '#e08ac0'], berge: '#3a2a6a', bergSchnee: '#8a6ac8', huegel: '#2a1e50',
       erde: '#5a4a8a', erdeD: '#4a3a74', stein: '#7a6aa8', schnee: '#ffd8f0', schneeS: '#d8a8d8', gras: '#ff8ac8',
       mond: true, aurora: false, flocke: '#ffe68a', flockeHoch: true,
@@ -427,7 +430,14 @@ const Welt = (() => {
     }
     if (!Input.held('jump') && s.vy < -110 && s.dashT <= 0) s.vy = -110; // kurzer Tastendruck = kleiner Sprung
 
+    const fallV = s.vy, warOben = !s.amBoden;
     bewegen(dt);
+    s.landT = Math.max(0, (s.landT || 0) - dt);
+    if (thema().lebendig) {   // Staub beim Landen und beim Laufen
+      if (warOben && s.amBoden && fallV > 160) { s.landT = 0.1; effekt('staub', s.x, s.y); }
+      s.staubT = (s.staubT || 0) - dt;
+      if (s.amBoden && Math.abs(s.vx) > 70 && s.staubT <= 0) { s.staubT = 0.28; effekt('schritt', s.x - s.blick * 5, s.y); }
+    }
     s.animT += dt;
     s.cd = Math.max(0, s.cd - dt);
     s.unverwundbar = Math.max(0, (s.unverwundbar || 0) - dt);   // Blinken nach Treffer läuft immer aus
@@ -800,6 +810,7 @@ const Welt = (() => {
 
   function malHimmel(g, kam, t) {
     const th = thema();
+    if (th.kulisse && window.Kulisse) return Kulisse.himmel[th.kulisse](g, kam, t);
     if (th.innen) return malInnen(g, kam, t, th);
     const gr = g.createLinearGradient(0, 0, 0, VH);
     gr.addColorStop(0, th.himmel[0]); gr.addColorStop(0.6, th.himmel[1]); gr.addColorStop(1, th.himmel[2]);
@@ -893,6 +904,7 @@ const Welt = (() => {
         rect(g, bx - w, by - hh + r, w * 2, 1, th.huegel);
       }
     }
+    if (th.mitte && window.Kulisse) Kulisse.mitte[th.mitte](g, kam, t);
   }
 
   function malFlocken(g, kam) {
@@ -912,6 +924,17 @@ const Welt = (() => {
     g.globalAlpha = alpha;
     g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - 24));
     g.globalAlpha = 1;
+  }
+
+  // Lebendigere Figur: atmet, wippt beim Reden, staucht sich beim Landen (Füße bleiben am Boden)
+  //  atem = Oberkörper 1 Pixel tiefer, hoehe = Pixel höher/flacher (Strecken und Stauchen)
+  function malFigurLebendig(g, frames, x, y, blick, frame, { atem = 0, hoehe = 0 } = {}) {
+    const img = frames[frame][blick < 0 ? 'l' : 'r'], W = img.width, HH = img.height;
+    const px = Math.round(x - W / 2), py = Math.round(y - 24);
+    if (hoehe) { const b = W - Math.sign(hoehe) * 2; g.drawImage(img, 0, 0, W, HH, Math.round(x - b / 2), py - hoehe, b, HH + hoehe); return; }
+    if (!atem) { g.drawImage(img, px, py); return; }
+    g.drawImage(img, 0, 17, W, HH - 17, px, py + 17, W, HH - 17);
+    g.drawImage(img, 0, 0, W, 17, px, py + atem, W, 17);
   }
 
   function malSpieler(g) {
@@ -946,6 +969,13 @@ const Welt = (() => {
       malFigur(g, frames, s.x, s.y - 9, s.blick, s.amBoden ? 'idle' : 'sprung');
       return;
     }
+    if (thema().lebendig) {
+      const laeuft = s.amBoden && Math.abs(s.vx) > 12;
+      if (laeuft) frame = ['lauf1', 'idle', 'lauf2', 'idle'][Math.floor(s.animT * 13) % 4];
+      const hoehe = s.landT > 0 ? -3 : !s.amBoden && s.vy < -140 ? 2 : 0;
+      const atem = laeuft ? (frame === 'idle' ? -1 : 0) : s.amBoden && Math.sin(zeit * 2.6) > 0.3 ? 1 : 0;
+      return malFigurLebendig(g, frames, s.x, s.y, s.blick, frame, { atem, hoehe });
+    }
     malFigur(g, frames, s.x, s.y, s.blick, frame);
   }
 
@@ -963,7 +993,10 @@ const Welt = (() => {
     }
     const blink = ((zeit + e.phase) % 3.7) < 0.13;
     const bob = d.vorlage === 'minion' ? Math.round(Math.sin(zeit * 3 + e.phase)) : 0;
-    malFigur(g, frames, e.px, e.py + bob, e.blickJetzt, blink ? 'blink' : 'idle');
+    if (thema().lebendig) {   // atmen; beim Reden wippen und kurz hüpfen
+      const redet = UI.hatBlase(e), h = redet ? Math.max(0, Math.sin(zeit * 9 + e.phase)) * 2 : 0;
+      malFigurLebendig(g, frames, e.px, e.py + bob - Math.round(h), e.blickJetzt, blink ? 'blink' : 'idle', { atem: !redet && Math.sin(zeit * 2.2 + e.phase) > 0.2 ? 1 : 0 });
+    } else malFigur(g, frames, e.px, e.py + bob, e.blickJetzt, blink ? 'blink' : 'idle');
     if (spieler.attached === e) {
       // Katzenohren auf dem Kopf des Wirts
       rect(g, e.px - 5, e.py - 25, 2, 2, '#f4b8d0');
@@ -1397,7 +1430,7 @@ const Welt = (() => {
       rect(g, x - 13 + i * 4, y - 4 - h, 3, h, i % 2 ? '#ffb040' : '#ff6a2a');
     }
     rect(g, x - 14, y - 4, 28, 4, '#5a3a24');
-    g.fillStyle = `rgba(255,150,60,${0.12 + 0.04 * Math.sin(zeit * 5)})`; g.fillRect(x - 60, y - 70, 120, 70);
+    if (window.Kulisse) Kulisse.schein(g, x, y - 16, 74, '255,150,60', 0.34 + 0.06 * Math.sin(zeit * 5));
   }
   function malTisch(g, x, y) {
     rect(g, x - 18, y - 14, 36, 4, '#8a5a32'); rect(g, x - 15, y - 10, 3, 10, '#5a3a24'); rect(g, x + 12, y - 10, 3, 10, '#5a3a24');
@@ -1564,6 +1597,7 @@ const Welt = (() => {
     malSpieler(g);
     g.restore();
     malFlocken(g, kam);
+    if (thema().vorne && window.Kulisse) Kulisse.vorne[thema().vorne](g, kam, zeit);
     if (thema().sepia) {   // Retro-Look: leicht vergilbt + Bildzeilen
       g.fillStyle = 'rgba(140,100,40,0.16)'; g.fillRect(0, 0, VW, VH);
       g.fillStyle = 'rgba(0,0,0,0.06)'; for (let y = 0; y < VH; y += 3) g.fillRect(0, y, VW, 1);
@@ -1576,7 +1610,7 @@ const Welt = (() => {
   //  Arten: 'lilaflamme', 'teleport', 'glanz', 'staub', 'konfetti', 'goldsaeule'
   // ================================================================
   const effekte = [];
-  const EFFEKT_DAUER = { lilaflamme: 2.6, teleport: 1.1, glanz: 1.3, staub: 0.6, konfetti: 2.5, goldsaeule: 2.0 };
+  const EFFEKT_DAUER = { lilaflamme: 2.6, teleport: 1.1, glanz: 1.3, staub: 0.6, schritt: 0.35, konfetti: 2.5, goldsaeule: 2.0 };
   function effekt(art, x, y) {
     effekte.push({ art, x, y: y != null ? y : bodenZeile(Math.floor(x / T)) * T, start: performance.now() / 1000, seed: Math.random() * 1000 });
   }
@@ -1628,6 +1662,9 @@ const Welt = (() => {
           }
           break;
         }
+        case 'schritt':   // kleines Wölkchen unter den Füßen
+          for (let k = 0; k < 3; k++) rect(g, x + (zufallI(k) - 0.5) * 8, y - 2 - t * 5 * zufallI(k + 3), 2, 2, `rgba(230,225,220,${0.55 * (1 - t)})`);
+          break;
         case 'staub':
           for (let k = 0; k < 10; k++) {
             const dir = k < 5 ? -1 : 1, p = t;

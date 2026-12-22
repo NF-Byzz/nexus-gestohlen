@@ -239,7 +239,6 @@ Object.assign(DATA.gebiete, {
       { typ: 'npc', id: 'duettgesang', x: 33, dialog: 'k3_duett', blick: -1 },
       { typ: 'deko', art: 'hantel', x: 33 },
       { typ: 'aktion', aktion: 'tftshop', art: 'brett', name: 'Brett (Double Up)', x: 42 },
-      { typ: 'deko', art: 'laterne', x: 47 },
       { typ: 'schild', x: 52, y: 8, text: 'Hier oben scoutet niemand. Versprochen.' },
     ],
   },

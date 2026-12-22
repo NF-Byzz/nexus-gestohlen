@@ -41,7 +41,7 @@ DATA.quests.k3q4 = {
 Object.assign(DATA.dialoge, {
   k3_eskorte_intro: {
     start: [
-      { s: 'erzaehler', t: 'Abendrot über einer Hafenstadt. Ein Güterwagen auf Schienen. Darauf: ein leuchtender Kristall. Und irgendwo ruft jemand „FRACHT!“' },
+      { s: 'erzaehler', t: 'HANAMURA. Kirschblüten, Ramen-Duft, eine Spielhalle, oben die Burg. Mittendrin ein Güterwagen. Auf dieser Map gab es nie eine Fracht. Timo hat sie trotzdem bestellt.' },
       { s: 'erzaehler', t: 'NEU: Stell dich neben die Fracht, dann fährt sie. Sind Drohnen in der Nähe, steht sie. F schießt (Zielhilfe: maximal), R zündet deine Ultimate, sobald sie voll ist.' },
       { s: 'player', t: {
         david: 'Ein Hero-Shooter. Bitte keine Ninjas. Bitte keine Bogenschützen. Bitte.',
@@ -86,8 +86,8 @@ Object.assign(DATA.dialoge, {
     start: [
       { s: 'ninjabruder', t: 'Wir ... wurden besiegt. Von Leuten, die einen Wagen schieben.' },
       { s: 'bogenbruder', t: 'Bruder ... ich sehe ein Licht.' },
-      { s: 'ninjabruder', t: 'Das ist die Abendsonne.' },
-      { s: 'bogenbruder', t: 'Dann ... sterbe ich ... im schönsten Licht ...' },
+      { s: 'ninjabruder', t: 'Das ist die Spielhalle.' },
+      { s: 'bogenbruder', t: 'Dann ... sterbe ich ... im schönsten Neonlicht ...' },
       { s: 'erzaehler', t: '(Sie sind nicht tot. Sie sind nur dramatisch. Sie spawnen in vierzig Sekunden wieder.)' },
       { s: 'player', t: {
         david: 'Das war das schönste Gefühl seit dem Beweis zum Satz von Stokes.',
@@ -117,7 +117,7 @@ Object.assign(DATA.dialoge, {
 
 Object.assign(DATA.gebiete, {
   k3_eskorte: {
-    name: 'Die Fracht-Eskorte',
+    name: 'Hanamura',
     thema: 'eskorte',
     beimBetreten: 'k3_eskorte_intro',
     spawns: { start: { x: 2 } },
@@ -188,9 +188,6 @@ Object.assign(DATA.gebiete, {
       { typ: 'medipack', x: 18 },
       { typ: 'medipack', x: 36 },
       { typ: 'medipack', x: 52 },
-      { typ: 'deko', art: 'laterne', x: 12 },
-      { typ: 'deko', art: 'laterne', x: 30 },
-      { typ: 'deko', art: 'laterne', x: 48 },
       { typ: 'schild', x: 55, text: 'ZIEL. Achtung: Auf dem Dach sitzt seit drei Stunden jemand und schaut dramatisch.' },
     ],
   },
