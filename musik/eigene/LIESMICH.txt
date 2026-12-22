@@ -4,6 +4,10 @@ lieder8bit.js   8-Bit-Fassungen (nur Melodien), aus deinen Songs umgewandelt.
                 Der Barden-Hai in der Taverne spielt sie, wenn die Datei da ist.
                 Fehlt sie, spielt er die eingebauten eigenen Melodien.
 
+ID.mp3          Originalsong, ID_8bit.mp3 = derselbe Song mit 8-Bit-Klang.
+                Umschalten beim Barden-Hai. Angemeldet ueber DATA.eigeneLieder
+                in lieder8bit.js (dort stehen auch die Noten fuers Konzert).
+
 Eintraege: chugga1, jeeves, thrall, chugga2, naxx, feuer, gnome, azeroth
 Optional:  gods  -> laeuft im Kampf gegen den Ober-Patch-Gott statt der
                     eigenen Hymne (gleiches Format: { bpm, stimmen: [...] })

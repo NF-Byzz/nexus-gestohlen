@@ -261,6 +261,8 @@ const Spiel = {
       explosion: () => Bloecke.explosion(st.x, st.y, st.r || 3, !!st.obsidian),
       fund: () => Kulisse.fund(st),                      // Easter Egg: { typ: 'aktion', aktion: 'fund', fund: 'id' }
       jukebox: () => { this.jukebox = st.lied || null; }, // { aktion: 'jukebox', lied: 'lied_chugga1' }
+      konzert: () => UI.oeffne('konzert'),   // Rhythmus-Spiel mit dem Barden-Hai
+      liedklang: () => Konzert.klang(),
       potg: () => UI.oeffne('potg', st),
       karussell: () => Karussell.starte('karussell', st),
       tftshop: () => Karussell.starte('tftshop', st),
@@ -310,9 +312,11 @@ const Spiel = {
     if (sz === 'titel' || sz === 'auswahl' || sz === 'ende') return Sound.musik('titel');
     if (BossKampf.aktiv) return Sound.musik(BossKampf.felix ? 'felix' : (BossKampf.cfg.musik || 'boss'));
     // Kämpfe in Kapitel 3 wählen ihre Musik selbst und wechseln sie mit der Phase
+    const kz = Konzert.musik(); if (kz) return Sound.musik(kz);
     const kampf = [KartenDuell, Karussell, Eskorte, Sturm, Finale].map(m => m.musik && m.musik()).find(n => n && DATA.musik[n]);
     if (kampf) return Sound.musik(kampf);
     if (Spiel.jukebox && Spiel.gebietId === 'k3_taverne') return Sound.musik(Spiel.jukebox);   // Wunschlied des Barden-Hais
+    if (Spiel.gebietId === 'k3_taverne' && Konzert.radio()) return Sound.musik(Konzert.radio(), Konzert.naechstes);
     Sound.musik((DATA.musikGebiet || {})[Spiel.gebietId] || 'lane');
   }
 

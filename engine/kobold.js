@@ -27,7 +27,7 @@ const Kobold = (() => {
     UI.blase(s, 'Hab dich!', 1.6); k.weg = 0.01; k.vy = -260; Spiel.speichern();
   }
   function helferVon(g) { const b = C().beute[g]; return b.alt && b.helfer.bild === Spiel.figur ? Object.assign({}, b.helfer, b.alt) : b.helfer; }
-  function helfer() { const l = orte().filter(hat).map(helferVon); if (anzahl() === 6) l.unshift(C().selbst); l.push(C().timo); return l; }
+  function helfer() { const l = orte().filter(hat).map(helferVon); if (anzahl() === 6) l.unshift(C().selbst); if (Spiel.flag('konzert_tour')) l.push(DATA.konzert.helfer); l.push(C().timo); return l; }
 
   function update(dt) {
     if (wo !== Welt.gebietId) { wo = Welt.gebietId; k = null; warte = 1.2; }

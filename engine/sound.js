@@ -76,29 +76,34 @@ const Sound = (() => {
   // ---------- Musik-Sequencer ----------
   let aktuell = null, spuren = [], cache = {};
   // Optionale eigene Musikdatei (musik: { datei: 'musik/eigene/x.mp3' }). Fehlt sie, spielt die 8-Bit-Melodie.
-  let datei = null;
+  let datei = null, synthStart = 0;
   const dateiFehlt = {};
-  const dateiLaut = () => an ? Math.min(1, stufen.musik / 10) : 0;
-  function dateiStarten(name, pfad) {
+  const dateiLaut = () => an ? Math.min(1, stufen.musik / 10 * 0.6) : 0;   // MP3s sind lauter als die Chip-Klänge
+  function dateiStarten(name, pfad, einmal) {
     const a = datei = new Audio(pfad);
-    a.loop = true; a.volume = dateiLaut();
+    a.loop = !einmal; a.volume = dateiLaut();
+    a.onended = () => { if (datei === a && einmal) { datei = null; aktuell = null; einmal(); } };
     const ersatz = () => { if (dateiFehlt[pfad]) return; dateiFehlt[pfad] = true; if (datei === a) { datei = null; aktuell = null; musik(name); } };
     a.onerror = ersatz;
     a.play().catch(e => { if (e.name !== 'AbortError') ersatz(); });
   }
-  function musik(name) {
+  // einmal: Funktion, die am Ende des Stücks gerufen wird (statt Wiederholung)
+  function musik(name, einmal) {
     if (name === aktuell) return;
     aktuell = name;
     spuren = [];
     if (datei) { datei.pause(); datei = null; }
     const def = DATA.musik[name];
     if (!def || !ctx) return;
-    if (def.datei && !dateiFehlt[def.datei]) return dateiStarten(name, def.datei);
+    if (def.datei && !dateiFehlt[def.datei]) return dateiStarten(name, def.datei, einmal);
     if (!cache[name]) cache[name] = def.stimmen.map(s => parse(s.noten));
     const schlag = 60 / def.bpm;
-    const start = ctx.currentTime + 0.1;
+    const start = synthStart = ctx.currentTime + 0.1;
     spuren = def.stimmen.map((s, i) => ({ noten: cache[name][i], idx: 0, zeit: start, schlag, welle: s.welle, vol: s.lautstaerke }));
   }
+  // Für das Konzert: Stück von vorn, Abspielposition in Sekunden (null = läuft nicht)
+  function neustart(name) { if (datei) { datei.pause(); datei = null; } aktuell = null; spuren = []; if (name) musik(name); }
+  const position = () => datei ? (datei.paused ? null : datei.currentTime) : spuren.length && ctx.state === 'running' ? ctx.currentTime - synthStart : null;
   function planen() {
     if (!ctx) return;
     // Musik nachholen, falls sie vor dem Entsperren gewählt wurde
@@ -182,5 +187,5 @@ const Sound = (() => {
     ton(f * (0.92 + Math.random() * 0.16), ctx.currentTime, 0.035, 'square', 0.025, sfxBus);
   }
 
-  return { musik, sfx, piep, umschalten, setzeStufe, get an() { return an; }, get stufen() { return stufen; } };
+  return { neustart, position, fehlt: p => !!dateiFehlt[p], musik, sfx, piep, umschalten, setzeStufe, get an() { return an; }, get stufen() { return stufen; } };
 })();

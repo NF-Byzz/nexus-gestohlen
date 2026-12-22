@@ -594,6 +594,6 @@
   // Musik + Zustand für main.js, Tests und die Reise-Chronik
   window.KartenDuell = {
     get d() { return d; }, get pk() { return pk; }, packbar, besitzt, anzahl: () => packbar().filter(besitzt).length,
-    musik: () => UI.overlay === 'duell' && d ? (d.phase2 && d.cfg.musik2) || d.cfg.musik : null,
+    musik: () => UI.overlay === 'duell' && d ? (d.phase2 && d.cfg.musik2) || (!d.cfg.goetter && DATA.eigeneLieder && (Spiel.jukebox && Spiel.jukebox !== 'taverne' ? Spiel.jukebox : d.cfg.lied && 'lied_' + d.cfg.lied)) || d.cfg.musik : null,
   };
 })();
