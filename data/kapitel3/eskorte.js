@@ -109,8 +109,8 @@ Object.assign(DATA.dialoge, {
         julia: 'Schick ich Flexba. Der fliegt ja auch so gut wie ich ziele.',
         patze: 'Ein Bier auf mich. Ach, ich hab ja eins.',
       } },
-      { s: 'erzaehler', t: 'Es zieht dich weiter ...' },
-      { aktion: 'zeitreise', zu: 'k3_sturm', spawn: 'start' },
+      { aktion: 'riss' },
+      { s: 'erzaehler', t: 'Zwischen den Kirschbäumen flimmert ein neuer Zeitriss. Hanamura ist jetzt ruhig. Zeit für einen Spaziergang.' },
     ],
   },
 });

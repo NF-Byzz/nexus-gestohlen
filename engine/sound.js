@@ -163,6 +163,8 @@ const Sound = (() => {
     karte: () => gleiten(500, 900, 0.08, 'triangle', 0.06),
     legendaer: () => folge(['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'], 0.09, 'square', 0.06),
     staub: () => folge(['E4', 'C4'], 0.1, 'triangle', 0.06),
+    fluestern: () => { gleiten(90, 45, 1.4, 'sawtooth', 0.06); gleiten(620, 240, 1.2, 'sine', 0.05); rauschen(1.2, 0.05); },
+    trommel: () => { gleiten(130, 38, 0.45, 'sine', 0.3); rauschen(0.12, 0.12); if (ctx) [0.18, 0.36].forEach(d => ton(62, ctx.currentTime + d, 0.25, 'triangle', 0.2, sfxBus)); },
     zischen: () => rauschen(1.2, 0.06),
     murloc: () => { for (let i = 0; i < 9; i++) ton(170 + (i % 3) * 70 + Math.random() * 60, ctx.currentTime + i * 0.07, 0.06, 'sawtooth', 0.07, sfxBus); },
     glocke: () => { [110, 221, 277, 440].forEach((f, i) => ton(f, ctx.currentTime, 3 - i * 0.5, 'sine', 0.12 / (i + 1), sfxBus)); },

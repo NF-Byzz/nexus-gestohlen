@@ -721,15 +721,16 @@ const UI = (() => {
     const min = Math.floor((st.spielzeit || 0) / 60), sek = Math.floor((st.spielzeit || 0) % 60);
     const extra = (A.stats || [['Falsche Timo-Antworten', 'falscheAntworten'], ['Turm-Fehlversuche', 'turmFehler'],
       ['Jungle-Routen vergeigt', 'routeFehler'], ['In Swirlies gestanden', 'swirlyTreffer'], ['Vom Boss getroffen', 'bossTreffer'],
-      ['Smite daneben', 'smiteFails'], ['ff-Versuche', 'ffVersuche'], ['Decafs getrunken', 'decafs']]).map(([k, key]) => [k, st[key] || 0]);
+      ['Smite daneben', 'smiteFails'], ['ff-Versuche', 'ffVersuche'], ['Decafs getrunken', 'decafs']]).map(([k, key]) => [k, typeof key === 'function' ? key() : st[key] || 0]);
     const zeilen = [
       ['Gespielt als', f.name + ' (' + f.rolle + ')'],
       ['Spielzeit', min + ':' + String(sek).padStart(2, '0')],
       ['Abgestürzt', st.tode || 0],
     ].concat(extra);
+    const zh = Math.min(9.6, 110 / zeilen.length);
     zeilen.forEach(([k, v], i) => {
-      text(k, 18, 54 + i * 9.6, 5.5, '#d8d0f0');
-      text(String(v), 182, 54 + i * 9.6, 5.5, '#ffffff', 'right');
+      text(k, 18, 54 + i * zh, 5.5, '#d8d0f0');
+      text(String(v), 182, 54 + i * zh, 5.5, '#ffffff', 'right');
     });
 
     // Ehrungen

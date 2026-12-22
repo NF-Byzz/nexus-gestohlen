@@ -61,7 +61,7 @@ const Spiel = {
   // ---------------- Gebietswechsel mit Überblendung ----------------
   wechsleGebiet(id, spawn, sofort = false) {
     const laden = () => {
-      BossKampf.reset();
+      BossKampf.reset(); Regie.reset();
       this.gebietId = id; this.spawn = spawn;
       Welt.laden(id, spawn);
       UI.zeigeGebiet(DATA.gebiete[id].name);
@@ -273,6 +273,7 @@ const Spiel = {
       schloss: () => UI.oeffneSchloss(st.schloss),
     };
     if (HOOKS[name]) HOOKS[name]();
+    else if (window.Reise && Reise.aktion(name, st)) return;
     else console.warn('Unbekannte Aktion:', name);
   },
 };
@@ -308,6 +309,9 @@ const Spiel = {
     const sz = Spiel.szene;
     if (sz === 'titel' || sz === 'auswahl' || sz === 'ende') return Sound.musik('titel');
     if (BossKampf.aktiv) return Sound.musik(BossKampf.felix ? 'felix' : (BossKampf.cfg.musik || 'boss'));
+    // Kämpfe in Kapitel 3 wählen ihre Musik selbst und wechseln sie mit der Phase
+    const kampf = [KartenDuell, Karussell, Eskorte, Sturm, Finale].map(m => m.musik && m.musik()).find(n => n && DATA.musik[n]);
+    if (kampf) return Sound.musik(kampf);
     if (Spiel.jukebox && Spiel.gebietId === 'k3_taverne') return Sound.musik(Spiel.jukebox);   // Wunschlied des Barden-Hais
     Sound.musik((DATA.musikGebiet || {})[Spiel.gebietId] || 'lane');
   }
@@ -325,7 +329,8 @@ const Spiel = {
       case 'ende': UI.endeUpdate(dt); break;
       case 'spiel':
         Spiel.stats.spielzeit = (Spiel.stats.spielzeit || 0) + dt;
-        UI.update(dt);
+        UI.update(dt); Reise.update(dt);
+        if (Regie.update(dt, Dialog.aktiv)) break;   // Boss-Vorstellung oder Trefferstopp
         if (Spiel.zr) { Spiel.updateZeitreise(dt); Welt.update(dt, true); break; }
         if (Spiel.fade) { Spiel.updateFade(dt); Welt.update(dt, true); break; }
         if (UI.overlay) { UI.overlayUpdate(dt); break; }
@@ -393,7 +398,7 @@ const Spiel = {
 
   function render() {
     G.imageSmoothingEnabled = false;
-    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Finale.malWelt(G); Welt.malEffekte(G); }
+    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Finale.malWelt(G); Welt.malEffekte(G); Regie.malWelt(G); }
     else Welt.malKulisse(G, zeit);
     if (Spiel.zr) malZeitstrudel(Spiel.zr);
 
@@ -409,6 +414,7 @@ const Spiel = {
     Eskorte.malHUD();
     Sturm.malHUD();
     Finale.malHUD();
+    if (Spiel.szene === 'spiel') Regie.mal();
 
     if (Spiel.fade) {
       M.fillStyle = `rgba(5,3,10,${Math.min(1, Spiel.fade.t / 0.35)})`;

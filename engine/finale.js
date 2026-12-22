@@ -24,8 +24,10 @@ const Finale = (() => {
       notes: [], kristalle: [], raketen: [], nerfs: [], funken: [],
       gott: { x: c.gottX * T, y: c.gottY, t: 0, trefferT: 0 },
       reitet: null, countdown: null, sieg: false,
+      phase: 1, schilde: Reise.schilde(), schildMax: Reise.schilde(), strahlen: [], strahlT: 4, hammer: null, hammerT: 4, wellen: [],
     };
     anwenden();
+    Regie.intro({ name: 'OBER-PATCH-GOTT', titel: 'Endgegner · Patch 26.1b', farbe: '#b8202a', bild: 'phreek', dauer: 3, spruch: '„Ich nerfe nicht. Ich BALANCIERE.“', danach: () => { if (f.schilde) UI.toast('Deine Chronik schützt dich: ' + f.schilde + ' Schilde!', '#ffd24a'); } });
   }
 
   // ---------- Nerfs ----------
@@ -42,7 +44,9 @@ const Finale = (() => {
   function getroffen(note) {
     const s = Welt.spieler;
     if (s.unverwundbar > 0) return;
-    s.unverwundbar = 1; UI.wackeln(5); Sound.sfx('aua');
+    s.unverwundbar = 1; UI.wackeln(5);
+    if (f.schilde > 0) { f.schilde--; Sound.sfx('glocke'); Regie.funken(s.x, s.y - 12, 24, ['#ffd24a', '#ffffff'], 100); UI.toast('SCHILD! Eine Erinnerung hält den Patch ab. (Noch ' + f.schilde + ')', '#ffd24a'); return; }
+    Sound.sfx('aua');
     if (!f.nerfs.includes(note.nerf)) f.nerfs.push(note.nerf);
     anwenden();
     UI.toast('PATCHNOTE: ' + note.text, '#ff9a9a');
@@ -96,6 +100,31 @@ const Finale = (() => {
     Welt.setzePlattformen(f.raketen.filter(r => r.zustand === 'lunte').map(r => ({ x: r.x - 8, y: oben(r), w: 16 })));
   }
 
+  // ---------- Phasen 2 und 3: Nerf-Strahl und Balancing-Hammer ----------
+  function updatePhasen(dt) {
+    const c = cfg(), s = Welt.spieler, G = f.gott, by = boden(), ph = f.treffer < 2 ? 1 : f.treffer < 4 ? 2 : 3;
+    if (ph > f.phase) {
+      f.phase = ph; f.notes = []; f.strahlen = []; f.strahlT = 2.6; f.hammerT = 3.5; Sound.sfx('knall');
+      Regie.phase(ph === 2 ? 'PHASE 2: DER NERF-STRAHL' : 'PHASE 3: DER BALANCING-HAMMER', '#ff6a5a'); Regie.funken(G.x, G.y, 80, ['#ffd24a', '#ff5a5a', '#ffffff'], 190);
+      UI.toast(ph === 2 ? 'Der Strahl zielt auf dich. Lauf raus, wenn er rot wird!' : 'Hammer-Schockwellen am Boden: SPRING!', '#ffb0a0');
+    }
+    if (f.phase >= 2 && (f.strahlT -= dt) <= 0) { f.strahlT = f.phase === 3 ? 6 : 4.6; f.strahlen.push({ x: s.x, t: 0 }); Sound.sfx('faehigkeit'); }
+    for (let i = f.strahlen.length - 1; i >= 0; i--) {
+      const b = f.strahlen[i], alt = b.t; b.t += dt;
+      if (b.t < 0.75) b.x += (s.x - b.x) * Math.min(1, dt * 7);
+      if (alt < 1.3 && b.t >= 1.3) { Sound.sfx('smite'); UI.wackeln(9); }
+      if (b.t > 1.3 && b.t < 1.75 && Math.abs(b.x - s.x) < 14 && !f.reitet) getroffen(rnd(c.patchnotes));
+      if (b.t > 2) f.strahlen.splice(i, 1);
+    }
+    if (f.phase >= 3 && !f.hammer && (f.hammerT -= dt) <= 0) f.hammer = { x: rnd([c.links * T + 90, c.gottX * T, c.rechts * T - 90]), t: 0 };
+    if (f.hammer) {
+      const H = f.hammer, alt = H.t; H.t += dt;
+      if (alt < 1.1 && H.t >= 1.1) { Sound.sfx('knall'); UI.wackeln(16); Regie.stopp(0.07); Regie.funken(H.x, by - 6, 40, ['#ffd24a', '#c8a06a', '#ffffff'], 140); f.wellen.push({ x: H.x, dir: -1 }, { x: H.x, dir: 1 }); if (Math.abs(H.x - s.x) < 22 && s.y > by - 40) getroffen(rnd(c.patchnotes)); }
+      if (H.t > 1.7) { f.hammer = null; f.hammerT = 5; }
+    }
+    for (let i = f.wellen.length - 1; i >= 0; i--) { const w = f.wellen[i]; w.x += w.dir * 150 * dt; if (Math.abs(w.x - s.x) < 8 && s.y > by - 11 && !f.reitet) getroffen(rnd(c.patchnotes)); if (w.x < c.links * T || w.x > c.rechts * T) f.wellen.splice(i, 1); }
+  }
+
   // ---------- Hauptschleife ----------
   function update(dt, blockiert) {
     if (!cfg()) { if (f) { aufraeumen(); f = null; } return; }
@@ -109,6 +138,7 @@ const Finale = (() => {
     else G.basisX += (c.gottX * T - G.basisX) * Math.min(1, dt * 0.5);
     G.x = G.basisX + Math.sin(G.t * 0.9) * c.gottSchweben;
 
+    updatePhasen(dt);
     // Patchnotes (werden mit jedem Treffer schneller)
     f.noteT -= dt;
     const takt = Math.max(c.noteMin, c.noteTakt - f.treffer * 0.18);
@@ -160,7 +190,8 @@ const Finale = (() => {
   function treffer() {
     const c = cfg(), G = f.gott;
     G.trefferT = 0.8; f.treffer++;
-    Sound.sfx('rumms'); UI.wackeln(10);
+    Sound.sfx('rumms'); Sound.sfx('knall'); UI.wackeln(14); Regie.stopp(0.12); Regie.zahl(G.x, G.y - 40, 'HOTFIX!', '#ffd24a');
+    Regie.funken(G.x, G.y, 60, ['#ffd24a', '#ff6a9a', '#7ad8ff', '#ffffff'], 180); f.strahlen = []; f.hammer = null; f.wellen = [];
     Welt.effekt('lilaflamme', G.x, G.y + 20);
     if (f.reitet) f.reitet = null;
     Welt.spieler.vy = -120;
@@ -168,6 +199,7 @@ const Finale = (() => {
     if (f.treffer >= c.trefferNoetig) {
       // Der letzte Treffer zählt nur im Countdown
       if (!f.countdown) { f.treffer = c.trefferNoetig - 1; return; }
+      for (let i = 0; i < 4; i++) Regie.funken(G.x + i * 20 - 30, G.y + i * 6, 70, ['#ffd24a', '#ff6a9a', '#7ad8ff', '#9aff9a', '#ffffff'], 150 + i * 60);
       f.sieg = true; f.laeuft = false; f.countdown = null; f.nerfs = []; aufraeumen();
       Spiel.setze('patchgott_besiegt'); Sound.sfx('fertig');
       Welt.effektBei('spieler', 'konfetti');
@@ -204,10 +236,22 @@ const Finale = (() => {
       if (n.y > -12) { r(g, n.x - 11, n.y - 8, 22, 14, '#f4f0e0'); for (let k = 0; k < 3; k++) r(g, n.x - 8, n.y - 5 + k * 4, 16 - k * 3, 1, '#5a5a6a'); r(g, n.x - 11, n.y - 8, 22, 2, '#d02a2a'); }
     }
     // Der Ober-Patch-Gott: Gestalt aus Phreek mit Krone und Patchnotes-Schriftrolle
+    const s = Welt.spieler, P = f.phase, gr = [0, 2.4, 2.7, 3.1][P];
+    // Heiligenschein aus Patchnotes, Umhang, Hände
+    for (let k = 0; k < 10; k++) { const w = zeit * (0.4 + P * 0.25) + k * 0.628, x = G.x + Math.cos(w) * (44 + P * 4), y = G.y - 4 + Math.sin(w) * (30 + P * 3); r(g, x - 4, y - 5, 8, 10, k % 2 ? '#f4f0e0' : '#e0d8c0'); r(g, x - 4, y - 5, 8, 2, P === 3 ? '#ff3a3a' : '#d02a2a'); r(g, x - 2, y - 1, 5, 1, '#6a6a7a'); r(g, x - 2, y + 2, 4, 1, '#6a6a7a'); }
+    { const sw = Math.sin(zeit * 3) * 3; for (let k = 0; k < 16; k++) { const w = 22 + k * (1.2 + P * 0.35); r(g, G.x - w / 2 + sw * k / 12, G.y - 8 + k * 2.6, w, 3, k > 13 ? '#ffd24a' : k % 4 < 2 ? '#6a1020' : '#7a1828'); } }
+    const zielt = f.strahlen.length > 0;
+    for (const d of [-1, 1]) { const hx = G.x + d * (30 + P * 3), hy = G.y + (zielt ? -16 : 8 + Math.sin(zeit * 2.5 + d) * 6); r(g, hx - 5, hy - 5, 10, 10, '#f1c9a5'); r(g, hx - 6, hy + 4, 12, 4, '#ffd24a'); for (let q = 0; q < 4; q++) r(g, hx - 5 + q * 3, hy - 9 - (zielt ? 2 : 0), 2, 5, '#f1c9a5'); if (zielt) { r(g, hx - 8, hy - 12, 16, 3, 'rgba(255,90,90,.7)'); } }
+    // Nerf-Strahl
+    for (const b of f.strahlen) { if (b.t < 1.3) { const q = b.t / 1.3; g.fillStyle = b.t < 0.75 ? 'rgba(255,220,120,.22)' : `rgba(255,60,60,${0.3 + 0.25 * Math.sin(zeit * 30)})`; g.fillRect(Math.round(b.x - 14 * q), 0, Math.round(28 * q), by); r(g, b.x - 14, by - 3, 28, 3, b.t < 0.75 ? '#ffd24a' : '#ff3a3a'); } else { g.globalAlpha = Math.max(0, 1 - (b.t - 1.3) / 0.7); r(g, b.x - 16, 0, 32, by, '#ff5a3a'); r(g, b.x - 10, 0, 20, by, '#ffd24a'); r(g, b.x - 5, 0, 10, by, '#ffffff'); g.globalAlpha = 1; } }
+    // Hammer
+    if (f.hammer) { const H = f.hammer, q = Math.min(1, H.t / 1.1), y = q < 0.7 ? 40 + Math.sin(q * 9) * 2 : 40 + Math.pow((q - 0.7) / 0.3, 2) * (by - 62); r(g, H.x - 22, by - 3, 44, 3, Math.floor(zeit * 14) % 2 ? '#ff3a3a' : '#ffb03a'); r(g, H.x - 3, y - 34, 6, 38, '#7a5030'); r(g, H.x - 20, y, 40, 22, '#8a8a9a'); r(g, H.x - 20, y, 40, 4, '#c8c8d8'); r(g, H.x - 20, y + 18, 40, 4, '#5a5a6a'); r(g, H.x - 13, y + 7, 26, 8, '#d02a2a'); g.fillStyle = '#ffffff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('NERF', H.x, y + 14); }
+    for (const w of f.wellen) { for (let k = 0; k < 5; k++) { const hh = 12 - k * 2; r(g, w.x - w.dir * k * 4 - 2, by - hh, 4, hh, k ? '#ff9a3a' : '#ffe8a0'); } }
     const fr = Sprites.figur('phreek', DATA.npcs.phreek);
-    g.save(); g.translate(Math.round(G.x), Math.round(G.y)); g.scale(2, 2);
+    g.save(); g.translate(Math.round(G.x + (G.trefferT > 0 ? Math.random() * 6 - 3 : 0)), Math.round(G.y)); g.scale(gr, gr);
     if (G.trefferT > 0 && Math.floor(zeit * 20) % 2) g.globalAlpha = 0.4;
-    g.drawImage(fr.idle.l, -9, -12);
+    g.drawImage(fr.idle[s.x > G.x ? 'r' : 'l'], -9, -12);
+    if (P >= 2) { r(g, -2, -6, 1, 1, '#ff3a3a'); r(g, 2, -6, 1, 1, '#ff3a3a'); }
     g.globalAlpha = 1;
     r(g, -6, -16, 12, 3, '#ffd24a'); r(g, -6, -19, 2, 3, '#ffd24a'); r(g, -1, -20, 2, 4, '#ffd24a'); r(g, 4, -19, 2, 3, '#ffd24a');
     r(g, 9, -2, 3, 12, '#f4f0e0'); r(g, 8, -3, 5, 2, '#c8b88a'); r(g, 8, 9, 5, 2, '#c8b88a');
@@ -234,10 +278,12 @@ const Finale = (() => {
       h.panel(240, 22, 140, 8 + f.nerfs.length * 7, '#ff6a6a', 'rgba(40,10,20,.9)');
       f.nerfs.forEach((n, i) => h.text('GENERFT: ' + c.nerfNamen[n], 246, 25 + i * 7, 4.6, '#ff9a9a', 'left', false));
     }
+    for (let i = 0; i < f.schildMax; i++) h.text('◆', 374 - i * 10, f.nerfs.length ? 34 + f.nerfs.length * 7 : 24, 8, i < f.schilde ? '#ffd24a' : '#4a4050', 'center');
     const tipp = f.countdown ? 'JETZT! Rakete rauf, E am Patch-Gott – vor 0!' : 'Rakete zündet → draufstellen → oben E · Grüne Kristalle = Revert';
     h.text(tipp, 8, 198, 5, f.countdown ? '#ffd24a' : 'rgba(255,255,255,.6)', 'left', false);
   }
 
-  return { start, update, malWelt, malHUD, aktiv, get zustand() { return f; } };
+  const musik = () => aktiv() ? 'gott' + (f.countdown ? 3 : f.phase) : null;
+  return { start, update, musik, malWelt, malHUD, aktiv, get zustand() { return f; } };
 })();
 window.Finale = Finale;

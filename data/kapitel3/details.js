@@ -78,48 +78,48 @@ DATA.funde = {
 
 // ---------------------------------------------------------------------
 //  BARDEN-HAI: Liederauswahl
-//  Titel wie auf dem Album des Vorbilds. Die Melodien hier sind selbst
-//  geschrieben (keine Nachbauten). Liegt die passende MP3 in musik/eigene/,
-//  läuft stattdessen die MP3 (siehe musik/eigene/LIESMICH.txt).
+//  Titel wie auf dem Album des Vorbilds. Liegt musik/eigene/lieder8bit.js auf
+//  deinem Rechner (aus den Songs umgewandelt, nur privat, nicht im Repo),
+//  spielt der Hai diese 8-Bit-Fassungen. Sonst die eigenen Melodien hier.
 // ---------------------------------------------------------------------
 DATA.lieder = [
-  { id: 'chugga1', titel: 'The Little Chugga That Could', datei: 'chugga-1.mp3', bpm: 152, spruch: '♪ Zwei Mana, ein Kessel, die Kohle ist knapp – ich schnauf euch das Board und die Gegner schlapp! ♪',
+  { id: 'chugga1', titel: 'The Little Chugga That Could', bpm: 152, spruch: '♪ Zwei Mana, ein Kessel, die Kohle ist knapp – ich schnauf euch das Board und die Gegner schlapp! ♪',
     stimmen: [
       ['square', 0.045, 'G4:1 B4:1 D5:1 B4:1 G4:1 B4:1 D5:2 C5:1 E5:1 G5:1 E5:1 D5:2 B4:2 G4:1 B4:1 D5:1 G5:1 F#5:1 E5:1 D5:2 C5:1 B4:1 A4:1 F#4:1 G4:4'],
       ['triangle', 0.09, 'G2:1 D3:1 G2:1 D3:1 G2:1 D3:1 G2:1 D3:1 C3:1 G3:1 C3:1 G3:1 G2:1 D3:1 G2:1 D3:1 G2:1 D3:1 G2:1 D3:1 E3:1 B2:1 E3:1 B2:1 A2:1 E3:1 D3:1 A2:1 G2:1 D3:1 G2:2'],
       ['rauschen', 0.05, 'C4:0.5 C4:0.25 C4:0.25'] ] },
-  { id: 'jeeves', titel: 'Jeeves Just Wants to Help', datei: 'jeeves.mp3', bpm: 116, spruch: '♪ Darf es noch eine Karte sein? Die Hand ist leer, ich schenke ein! ♪',
+  { id: 'jeeves', titel: 'Jeeves Just Wants to Help', bpm: 116, spruch: '♪ Darf es noch eine Karte sein? Die Hand ist leer, ich schenke ein! ♪',
     stimmen: [
       ['square', 0.04, 'C5:0.5 D5:0.5 E5:1 G5:1 E5:1 F5:0.5 E5:0.5 D5:1 A4:2 D5:0.5 E5:0.5 F5:1 A5:1 F5:1 E5:0.5 D5:0.5 C5:1 G4:2'],
       ['triangle', 0.09, 'C3:1 G3:1 E3:1 G3:1 D3:1 A3:1 F3:1 A3:1 D3:1 A3:1 G2:1 B2:1 C3:1 G3:1 C3:2'] ] },
-  { id: 'thrall', titel: 'Thrall\'s Theme', datei: 'thrall.mp3', bpm: 100, spruch: '♪ Blitz! Kette! Überladen! Nächste Runde hab ich kein Mana – das ist der Schaden. ♪',
+  { id: 'thrall', titel: 'Thrall\'s Theme', bpm: 100, spruch: '♪ Blitz! Kette! Überladen! Nächste Runde hab ich kein Mana – das ist der Schaden. ♪',
     stimmen: [
       ['sawtooth', 0.04, 'E4:1.5 G4:0.5 A4:1 B4:1 D5:1.5 B4:0.5 A4:2 E4:1.5 G4:0.5 A4:1 G4:1 E4:1 D4:1 E4:2'],
       ['triangle', 0.1, 'E2:1 E2:0.5 E2:0.5 E2:1 B2:1 D3:1 D3:0.5 D3:0.5 A2:2'], ['rauschen', 0.11, 'C4:1.5 C4:0.5 C4:1 C4:0.5 C4:0.5'] ] },
-  { id: 'chugga2', titel: 'The Little Chugga Strikes Back (Jaina\'s Theme)', datei: 'chugga-2.mp3', bpm: 168, spruch: '♪ Sie dachten, ich steh auf dem Abstellgleis – jetzt komm ich zurück und mach alles zu Eis! ♪',
+  { id: 'chugga2', titel: 'The Little Chugga Strikes Back (Jaina\'s Theme)', bpm: 168, spruch: '♪ Sie dachten, ich steh auf dem Abstellgleis – jetzt komm ich zurück und mach alles zu Eis! ♪',
     stimmen: [
       ['square', 0.045, 'E5:1 G5:1 B5:1 G5:1 A5:1 G5:1 F#5:2 E5:1 G5:1 B5:1 E6:1 D6:2 B5:2 C6:1 B5:1 A5:1 G5:1 F#5:1 A5:1 D6:2 B5:1 A5:1 G5:1 F#5:1 E5:4'],
       ['sine', 0.05, 'B5:0.5 E6:0.5 G6:1 -:6 A5:0.5 D6:0.5 F#6:1 -:6'],
       ['triangle', 0.09, 'E2:1 E3:1 E2:1 E3:1 D2:1 D3:1 D2:1 D3:1 E2:1 E3:1 E2:1 E3:1 G2:1 G3:1 G2:1 G3:1 C3:1 G3:1 C3:1 G3:1 D2:1 D3:1 D2:1 D3:1 B2:1 F#3:1 B2:1 F#3:1 E2:1 E3:1 E2:2'], ['rauschen', 0.06, 'C4:0.5 C4:0.25 C4:0.25'] ] },
-  { id: 'naxx', titel: 'Naxxramus Adventures (Kel\'thuzad\'s Theme)', datei: 'naxxramas.mp3', bpm: 126, spruch: '♪ Im Keller der Burg, da klappert\'s gemein: Der Boss will nur jemanden zum Kartenspiel’n rein! ♪',
+  { id: 'naxx', titel: 'Naxxramus Adventures (Kel\'thuzad\'s Theme)', bpm: 126, spruch: '♪ Im Keller der Burg, da klappert\'s gemein: Der Boss will nur jemanden zum Kartenspiel’n rein! ♪',
     stimmen: [
       ['square', 0.035, 'C5:1 Eb5:1 G5:1 Eb5:1 D5:1 F5:1 Ab5:2 G5:1 Eb5:1 C5:1 B4:1 C5:4 Ab4:1 C5:1 Eb5:1 C5:1 G4:1 B4:1 D5:2 F5:1 D5:1 B4:1 G4:1 C5:4'],
       ['sine', 0.08, 'C3:4 F2:4 G2:4 C3:4 Ab2:4 G2:4 G2:4 C3:4'], ['sine', 0.035, 'G4:4 Ab4:4 G4:4 Eb4:4'] ] },
-  { id: 'feuer', titel: 'Holy Fire (Anduin\'s Theme)', datei: 'holy-fire.mp3', bpm: 92, spruch: '♪ Ich heil dich, ich heil mich, ich klau deine Karte – dein bester Zug ist das, worauf ich warte! ♪',
+  { id: 'feuer', titel: 'Holy Fire (Anduin\'s Theme)', bpm: 92, spruch: '♪ Ich heil dich, ich heil mich, ich klau deine Karte – dein bester Zug ist das, worauf ich warte! ♪',
     stimmen: [
       ['sine', 0.08, 'F4:2 A4:1 C5:1 D5:3 C5:1 Bb4:2 A4:1 G4:1 A4:4 F4:2 A4:1 C5:1 F5:3 E5:1 D5:2 C5:1 G4:1 F4:4'],
       ['triangle', 0.06, 'F3:1 C4:1 A3:1 C4:1 Bb2:1 F3:1 D3:1 F3:1 C3:1 G3:1 E3:1 G3:1 F3:1 C4:1 A3:1 C4:1'] ] },
-  { id: 'gnome', titel: 'For the Gnomes!', datei: 'gnomes.mp3', bpm: 160, spruch: '♪ Wir sind klein, wir sind laut, unser Roboter raucht – es explodiert nur, wenn man\'s wirklich mal braucht! ♪',
+  { id: 'gnome', titel: 'For the Gnomes!', bpm: 160, spruch: '♪ Wir sind klein, wir sind laut, unser Roboter raucht – es explodiert nur, wenn man\'s wirklich mal braucht! ♪',
     stimmen: [
       ['square', 0.04, 'D5:0.5 E5:0.5 F#5:1 D5:1 A5:1 F#5:1 D5:1 E5:0.5 F#5:0.5 G5:1 E5:1 A5:0.5 G5:0.5 F#5:1 C#5:1 D5:1 E5:1 D5:2'],
       ['triangle', 0.09, 'D3:1 A3:1 D3:1 A3:1 G2:1 D3:1 A2:1 E3:1 D3:1 A3:1 G2:1 A2:1 A2:1 E3:1 D3:2'], ['rauschen', 0.05, 'C4:1 C4:0.5 C4:0.5'] ] },
-  { id: 'azeroth', titel: 'Just Another Day in Azeroth (Malfurion\'s Theme)', datei: 'azeroth.mp3', bpm: 104, spruch: '♪ Zehn Mana, ein Baum und ein Tag voller Ruh – ich hab keinen Plan, doch ich nick dabei zu. ♪',
+  { id: 'azeroth', titel: 'Just Another Day in Azeroth (Malfurion\'s Theme)', bpm: 104, spruch: '♪ Zehn Mana, ein Baum und ein Tag voller Ruh – ich hab keinen Plan, doch ich nick dabei zu. ♪',
     stimmen: [
       ['triangle', 0.08, 'A4:1 C5:0.5 D5:0.5 E5:2 G5:1 E5:1 D5:2 C5:1 D5:0.5 C5:0.5 A4:2 G4:1 A4:1 C5:2'],
       ['sine', 0.09, 'A2:2 E3:2 C3:2 G3:2 F2:2 C3:2 G2:2 C3:2'] ] },
 ];
 for (const l of DATA.lieder) {
-  DATA.musik['lied_' + l.id] = { bpm: l.bpm, datei: 'musik/eigene/' + l.datei, stimmen: l.stimmen.map(([welle, lautstaerke, noten]) => ({ welle, lautstaerke, noten })) };
+  DATA.musik['lied_' + l.id] = (DATA.lieder8bit || {})[l.id] || { bpm: l.bpm, stimmen: l.stimmen.map(([welle, lautstaerke, noten]) => ({ welle, lautstaerke, noten })) };
 }
 const liedDialog = { start: [
   { s: 'bardenhai', t: 'Ein Lied! Für die Nudelfüßler! Welches soll es sein?', wahl: DATA.lieder.map(l => ({ t: '♪ ' + l.titel, go: l.id })).concat([{ t: 'Wieder die Tavernenmusik, bitte', go: 'stopp' }]) },
@@ -140,9 +140,5 @@ DATA.dialoge.k3_gastwirt = { start: [{ s: 'gastwirt', t: [
 // Die Streamer-Parodien, näher am Vorbild
 DATA.npcs.krippenparian.barks = ['Hey Leute, Krippenparian hier.', 'Nie Glück. Wirklich NIE.', 'Heute: Arena. Wie gestern. Wie morgen.', '*nippt an reduziertem Orangensaft*'];
 DATA.npcs.trumpfhs.barks = ['Eine Karte für zwei Karten. Schön.', 'Willkommen zur nächsten Lektion.', 'Geduld. Value kommt von allein.', 'Als Bürgermeister von Value-Stadt sage ich: ja.'];
-DATA.dialoge.k3_kripp.danach[0].t = ['Golden Sockgoth. Und ich? Ich hatte noch NIE Glück. Nicht ein einziges Mal. Frag den Chat.', 'Ich hab früher Dämonen auf der höchsten Stufe gejagt. War entspannter als Arena.', 'Arena-Update: Der Gegner hatte genau die eine Karte. Er hat IMMER genau die eine Karte.'];
-DATA.dialoge.k3_trumpf.start.splice(0, 1,
-  { s: 'trumpfhs', t: 'Willkommen in Value-Stadt. Ich bin hier Bürgermeister. Heute, Lektion 1: Zwei Karten sind mehr als eine.' },
-  { s: 'trumpfhs', t: ['Wir tauschen ruhig. Wir atmen. Der Gegner hat bald keine Karten mehr. Wir haben sieben.', 'Man muss nichts kaufen, um zu gewinnen. Man muss nur sehr, sehr geduldig sein.', 'Ins Gesicht hauen? Nein. Erst das Board. Dann die Hand. Dann, irgendwann, das Gesicht.'] });
 DATA.dialoge.k3_david_taverne.start[0].t = ['Nicht der. Er erklärt seit 40 Minuten, dass zwei mehr ist als eins. Und er hat RECHT. Das ist das Schlimme.', 'Ich studiere Mathe, und er steht da mit einer Tafel: „2 > 1“. Ohne Beweis!', 'Ich sitze extra weit weg von ihm. Rein statistisch nicht weit genug.'];
 })();

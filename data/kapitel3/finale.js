@@ -46,9 +46,9 @@ Object.assign(DATA.dialoge, {
   },
   k3_finale_erinnerung2: {
     start: [
-      { s: 'erzaehler', t: 'Zwei Fragmente leuchten. Ein goldener Sockgoth. Ein gelbes Flughörnchen. Eine Explosion.' },
+      { s: 'erzaehler', t: 'Zwei Fragmente leuchten. Ein goldener Soggoth. Ein gelbes Flughörnchen. Eine Explosion.' },
       { wennNichtFigur: 'marian', s: 'marian', t: 'Raphael! Emolgo! Der war SO sauer. Ich weiß es wieder!' },
-      { s: 'player', t: { default: 'Der goldene Sockgoth! Und ... ach, Emolgo. Sorry, Raphael.', marian: 'Raphaels Emolgo! Drei Wochen! Ich weiß es wieder!' } },
+      { s: 'player', t: { default: 'Der goldene Soggoth! Und ... ach, Emolgo. Sorry, Raphael.', marian: 'Raphaels Emolgo! Drei Wochen! Ich weiß es wieder!' } },
       { s: 'phreek', t: 'Okay, Hotfix für den Hotfix. Mehr Patchnotes. SCHNELLER.' },
     ],
   },

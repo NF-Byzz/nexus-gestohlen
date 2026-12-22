@@ -64,6 +64,7 @@ const Eskorte = (() => {
   }
   function schaden(ref, n) {
     ref.hp -= n; ref.trefferT = 0.2; st.stats.treffer++;
+    if (ref.boss) { Regie.zahl(ref.x, ref.y - 26, n); Regie.funken(ref.x, ref.y - 12, 5, ['#ffffff', '#ffd24a'], 70); }
     st.ult = Math.min(100, st.ult + (cfg().ultProTreffer || 5));
     if (ref.hp <= 0) { Welt.effekt('staub', ref.x, ref.y); Sound.sfx('rumms'); }
   }
@@ -75,7 +76,7 @@ const Eskorte = (() => {
     st.drohnen.forEach(d => { if (d.hp > 0) { d.hp = 0; kills++; Welt.effekt('lilaflamme', d.x, d.y + 20); } });
     if (st.brueder) for (const b of [st.brueder.ninja, st.brueder.bogen]) if (b.hp > 0) { b.hp = Math.max(0, b.hp - 3); b.trefferT = 0.4; }
     st.feindSchuesse = [];
-    st.stats.ultKills += kills;
+    st.stats.ultKills += kills; Regie.stopp(0.18); if (kills >= 3) Spiel.setze('ult_dreifach');
     UI.blase(Welt.spieler, u.ruf, 2.5);
     UI.toast('ULTIMATE: ' + u.name + (kills ? ' – ' + kills + ' Drohnen auf einmal!' : ''), '#ffd24a');
     Welt.effektBei('spieler', 'goldsaeule'); Sound.sfx('legendaer'); UI.wackeln(8);
@@ -108,39 +109,67 @@ const Eskorte = (() => {
   function bruea() {
     const c = cfg().brueder, by = boden();
     st.brueder = {
-      ninja: { x: c.ninja * T + 8, y: by, hp: c.hp, zustand: 'warte', t: 1.5, ziel: null, trefferT: 0, blick: -1 },
-      bogen: { x: c.bogen.x * T + 8, y: c.bogen.y * T, hp: c.hp, t: 1.2, schuesse: 0, trefferT: 0, blick: -1 },
+      wut: 0, grossT: 4,
+      ninja: { boss: true, x: c.ninja * T + 8, y: by, hp: c.hp, zustand: 'warte', t: 1.5, ziel: null, trefferT: 0, blick: -1 },
+      bogen: { boss: true, x: c.bogen.x * T + 8, y: c.bogen.y * T, hp: c.hp, t: 1.2, schuesse: 0, trefferT: 0, blick: -1 },
     };
+    st.grosse = [];
+    Regie.intro({ name: 'DIE DRACHENBRÜDER', titel: 'Bosskampf · Hanamura', farbe: '#2a6aa8', bild: ['ninjabruder', 'bogenbruder'], spruch: '„Bruder ... ist er tot?“ – „Ich steh neben dir.“' });
+  }
+  // Fällt ein Bruder, wird der andere wütend: schneller, Wurfsterne, riesiger Geisterdrache
+  function wut(B, wer) {
+    B.wut = 1; st.feindSchuesse = []; st.wellen = []; const w = wer === 'ninja' ? B.ninja : B.bogen; w.hp = cfg().brueder.hp;
+    B.ninja.zustand = 'warte'; B.ninja.t = 1.6; B.bogen.t = 1.4; B.grossT = 2.6;
+    Regie.phase(wer === 'ninja' ? 'KLINGE: „BRUDER!!!“' : 'PFEIL: „BRUDER!!!“', '#7ad8ff'); Regie.funken(w.x, w.y - 12, 50, ['#7ad8ff', '#3a8aff', '#ffffff'], 150);
+    UI.toast('Der große Drache fliegt auf KOPFHÖHE: Blaue Linie = NICHT springen!', '#9adcff');
+  }
+  function updateGrosse(dt, x0, x1) {
+    const B = st.brueder, s = Welt.spieler, by = boden();
+    if (B.wut) B.grossT -= dt;
+    // Erst wenn nichts anderes zum Springen zwingt – sonst wäre der Treffer unausweichlich
+    if (B.wut && B.grossT <= 0 && !st.grosse.length && !st.wellen.length && B.ninja.zustand === 'warte') { B.grossT = 6.5; const dir = s.x > (x0 + x1) / 2 ? 1 : -1; st.grosse.push({ dir, x: dir > 0 ? x0 - 70 : x1 + 70, t: 0 }); Sound.sfx('chor'); UI.blase(B.ninja.hp > 0 ? B.ninja : B.bogen, 'GROSSER DRACHE!', 1.4); }
+    for (let i = st.grosse.length - 1; i >= 0; i--) {
+      const w = st.grosse[i]; if (!w) continue; w.t += dt; if (w.t < 1.2) continue;
+      if (!w.los) { w.los = true; Sound.sfx('knall'); UI.wackeln(8); }
+      w.x += w.dir * 250 * dt; const hinten = w.x - w.dir * 100;
+      if (s.y < by - 5 && s.x > Math.min(w.x, hinten) - 6 && s.x < Math.max(w.x, hinten) + 6) treffer();
+      if (w.dir > 0 ? hinten > x1 + 60 : hinten < x0 - 60) st.grosse.splice(i, 1);
+    }
   }
   function updateBrueder(dt) {
     const B = st.brueder, s = Welt.spieler, c = cfg(), by = boden();
     const x0 = c.arenaLinks * T + 8, x1 = c.arenaRechts * T + 8;
     const n = B.ninja, b = B.bogen;
     n.trefferT = Math.max(0, n.trefferT - dt); b.trefferT = Math.max(0, b.trefferT - dt);
+    if (!B.wut && (n.hp <= 0) !== (b.hp <= 0)) wut(B, n.hp > 0 ? 'ninja' : 'bogen');
+    updateGrosse(dt, x0, x1);
+    const ruhe = st.grosse.length > 0;   // solange der große Drache fliegt, greift sonst niemand an
     // Ninja: rote Linie am Boden, dann Dash quer durch die Arena (springen!)
     if (n.hp > 0) {
-      n.t -= dt;
-      if (n.zustand === 'warte' && n.t <= 0) { n.zustand = 'zielt'; n.t = 0.9; n.ziel = n.x < (x0 + x1) / 2 ? x1 : x0; n.blick = Math.sign(n.ziel - n.x); }
+      if (!ruhe) n.t -= dt;
+      if (n.zustand === 'warte' && n.t <= 0) { n.zustand = 'zielt'; n.t = B.wut ? 0.65 : 0.9; n.ziel = n.x < (x0 + x1) / 2 ? x1 : x0; n.blick = Math.sign(n.ziel - n.x); }
       else if (n.zustand === 'zielt' && n.t <= 0) { n.zustand = 'dash'; Sound.sfx('faehigkeit'); }
       else if (n.zustand === 'dash') {
         const alt = n.x;
         n.x += n.blick * 420 * dt;
-        if ((n.blick > 0 && n.x >= n.ziel) || (n.blick < 0 && n.x <= n.ziel)) { n.x = n.ziel; n.zustand = 'warte'; n.t = 2.2; }
+        if ((n.blick > 0 && n.x >= n.ziel) || (n.blick < 0 && n.x <= n.ziel)) { n.x = n.ziel; n.zustand = 'warte'; n.t = B.wut ? 1.5 : 2.2;
+          if (B.wut) for (const w of [-22, 14, 50]) st.feindSchuesse.push({ x: n.x, y: by - 14, vx: -n.blick * 120, vy: -w * 0.9, t: 0, farbe: '#c8f8e8', stern: true }); }
         if (s.y > by - 14 && ((alt - s.x) * (n.x - s.x) <= 0 || Math.abs(n.x - s.x) < 8)) treffer();
       }
     }
     // Bogen-Bruder: Pfeile auf dich, jeder 4. Schuss eine Drachen-Welle über den Boden (springen!)
     if (b.hp > 0) {
-      b.t -= dt; b.blick = Math.sign(s.x - b.x) || -1;
+      if (!ruhe) b.t -= dt; b.blick = Math.sign(s.x - b.x) || -1;
       if (b.t <= 0) {
         b.schuesse++;
         if (b.schuesse % 4 === 0) {
           st.wellen.push({ x: b.x, dir: -1, t: 0 }, { x: b.x, dir: 1, t: 0 });
-          UI.blase(b, (c.drachenRuf || 'DRACHEN! ... zwei kleine.'), 1.5); b.t = 2.2;
+          UI.blase(b, (c.drachenRuf || 'DRACHEN! ... zwei kleine.'), 1.5); b.t = B.wut ? 1.5 : 2.2;
         } else {
           const dx = s.x - b.x, dy = (s.y - 12) - (b.y - 14), l = Math.hypot(dx, dy) || 1;
           st.feindSchuesse.push({ x: b.x, y: b.y - 14, vx: dx / l * 115, vy: dy / l * 115, t: 0, farbe: '#ffd27a', pfeil: true });
-          b.t = 2.0;
+          if (B.wut) for (const q of [-0.22, 0.22]) st.feindSchuesse.push({ x: b.x, y: b.y - 14, vx: (dx * Math.cos(q) - dy * Math.sin(q)) / l * 115, vy: (dx * Math.sin(q) + dy * Math.cos(q)) / l * 115, t: 0, farbe: '#7ac8ff', pfeil: true });
+          b.t = B.wut ? 1.6 : 2.0;
         }
       }
     }
@@ -151,7 +180,8 @@ const Eskorte = (() => {
       if (w.x < x0 - 40 || w.x > x1 + 40) st.wellen.splice(i, 1);
     }
     if (n.hp <= 0 && b.hp <= 0 && !B.besiegt) {
-      B.besiegt = true; st.feindSchuesse = []; st.wellen = [];
+      B.besiegt = true; st.feindSchuesse = []; st.wellen = []; st.grosse = []; UI.wackeln(16); Sound.sfx('knall'); if (!st.stats.tode) Spiel.setze('eskorte_makellos');
+      Regie.funken(n.x, by - 14, 60, ['#ffd24a', '#7affd8', '#ffffff'], 160); Regie.funken(b.x, b.y - 14, 60, ['#ffd24a', '#7ac8ff', '#ffffff'], 160);
       Spiel.setze('brueder_besiegt');
       Dialog.start(c.dialogSieg);
     }
@@ -248,7 +278,7 @@ const Eskorte = (() => {
     }
     // Drachenbrüder
     if (st.brueder) {
-      const { ninja: n, bogen: b } = st.brueder;
+      const B0 = st.brueder, { ninja: n, bogen: b } = st.brueder;
       if (n.hp > 0) {
         if (n.zustand === 'zielt') {   // Warnung: rote Linie über den Boden + Ausrufezeichen über dem Ninja
           g.fillStyle = `rgba(255,40,40,${0.6 + 0.35 * Math.sin(zeit * 24)})`;
@@ -256,16 +286,28 @@ const Eskorte = (() => {
           r(g, n.x - 1, by - 38, 3, 8, '#ff3a3a'); r(g, n.x - 1, by - 28, 3, 3, '#ff3a3a');
         }
         const fr = Sprites.figur('ninjabruder', DATA.npcs.ninjabruder);
-        if (n.zustand === 'dash') { g.globalAlpha = 0.3; g.drawImage(fr.lauf1[n.blick < 0 ? 'l' : 'r'], Math.round(n.x - 9 - n.blick * 14), by - 24); g.globalAlpha = 1; }
+        const zj = n.zustand === 'zielt' ? Math.round(Math.sin(zeit * 40)) : 0;
+        if (n.zustand === 'dash') { for (let k = 5; k > 0; k--) { g.globalAlpha = 0.5 - k * 0.08; g.drawImage(fr.lauf1[n.blick < 0 ? 'l' : 'r'], Math.round(n.x - 9 - n.blick * 12 * k), by - 24); } g.globalAlpha = 1; for (let k = 0; k < 6; k++) r(g, n.x - n.blick * (10 + k * 15), by - 14 + (k % 3) * 3, 14, 1, '#b8ffe8'); r(g, n.x + n.blick * 9 - 5, by - 13, 11, 2, '#ffffff'); }
+        else { const kx = n.x + (n.zustand === 'zielt' ? -n.blick * 7 : n.blick * 6); for (let k = 0; k < 12; k++) r(g, kx - n.blick * k * 0.5 + zj, by - 12 - k, 1, 1, k < 2 ? '#c8a02a' : '#e8f8ff'); }
+        if (B0.wut) { for (let k = 0; k < 7; k++) r(g, n.x - 9 + ((k * 5 + zeit * 20) % 18), by - 4 - ((zeit * 40 + k * 9) % 26), 2, 4, k % 2 ? '#7affd8' : '#3ac85a'); }
         g.drawImage(fr[n.zustand === 'dash' ? 'lauf1' : 'idle'][n.blick < 0 ? 'l' : 'r'], Math.round(n.x - 9), by - 24);
         if (n.trefferT > 0) r(g, n.x - 8, by - 24, 16, 24, 'rgba(255,255,255,0.5)');
       }
       if (b.hp > 0) {
         const fr = Sprites.figur('bogenbruder', DATA.npcs.bogenbruder);
         g.drawImage(fr.idle[b.blick < 0 ? 'l' : 'r'], Math.round(b.x - 9), b.y - 24);
-        r(g, b.x + b.blick * 7, b.y - 20, 2, 14, '#8a5a32');   // Bogen
+        const spannt = b.t < 0.6 ? (0.6 - b.t) * 9 : 0, bx = b.x + b.blick * 8;   // Bogen biegt sich, Sehne wird gezogen
+        for (let k = -8; k <= 8; k++) r(g, bx + b.blick * (3 - Math.abs(k) * 0.42), b.y - 13 + k, 2, 1, '#a86a3a'); for (let k = -7; k <= 7; k++) r(g, bx - b.blick * (1 + spannt * (1 - Math.abs(k) / 7)), b.y - 13 + k, 1, 1, '#f4f0e0');
+        if (b.schuesse % 4 === 3 && b.t < 1.1) for (let k = 0; k < 10; k++) { const w = zeit * 7 + k * 0.63; r(g, b.x + Math.cos(w) * (22 - k), b.y - 14 + Math.sin(w) * (20 - k), 2, 2, k % 2 ? '#7ac8ff' : '#d8f4ff'); }
+        if (B0.wut) for (let k = 0; k < 7; k++) r(g, b.x - 9 + ((k * 5 + zeit * 20) % 18), b.y - 4 - ((zeit * 40 + k * 9) % 26), 2, 4, k % 2 ? '#7ac8ff' : '#3a6aff');
         if (b.t < 0.6 && b.schuesse % 4 !== 3) r(g, b.x + b.blick * 9 - 1, b.y - 15, 3, 3, Math.floor(zeit * 16) % 2 ? '#ffffff' : '#ffd27a');   // Pfeil wird gespannt
         if (b.trefferT > 0) r(g, b.x - 8, b.y - 24, 16, 24, 'rgba(255,255,255,0.5)');
+      }
+      for (const w of st.grosse) {   // der große Geisterdrache auf Kopfhöhe
+        if (w.t < 1.2) { g.fillStyle = `rgba(90,190,255,${0.35 + 0.3 * Math.sin(zeit * 22)})`; g.fillRect(c.arenaLinks * T, by - 40, (c.arenaRechts - c.arenaLinks + 1) * T, 14); for (let k = 0; k < 6; k++) r(g, (w.dir > 0 ? c.arenaLinks * T + 10 : c.arenaRechts * T) + w.dir * ((zeit * 90 + k * 44) % 260), by - 35, 8, 3, '#e8f8ff'); continue; }
+        for (let k = 24; k >= 0; k--) { const dx = w.x - w.dir * k * 4.2, dy = by - 34 + Math.sin(zeit * 9 - k * 0.45) * 5, d = k > 19 ? 24 - k + 2 : 9; r(g, dx - 7, dy - d / 2 - 3, 14, d + 6, 'rgba(80,160,255,.18)'); r(g, dx - 3, dy - d / 2, 6, d, k % 2 ? '#3a8aff' : '#6ab8ff'); r(g, dx - 3, dy + d / 2 - 2, 6, 2, '#d8f4ff'); if (k % 3 === 0) r(g, dx - 1, dy - d / 2 - 4, 2, 4, '#e8fcff'); if (k === 7 || k === 15) { r(g, dx - 2, dy + d / 2, 3, 6, '#6ab8ff'); r(g, dx + w.dir * 2 - 2, dy + d / 2 + 5, 5, 2, '#e8fcff'); } }
+        const hx = w.x + w.dir * 6, hy = by - 36 + Math.sin(zeit * 9) * 5, m = Math.abs(Math.sin(zeit * 10)) * 4, V = (dx, dy, b2, hh, col) => r(g, w.dir > 0 ? hx + dx : hx - dx - b2, hy + dy, b2, hh, col);
+        V(-7, -8, 15, 13, '#7ac8ff'); V(6, -5, 10, 5, '#9adcff'); V(5, 2 + m, 10, 3, '#9adcff'); V(6, 0, 1, 2, '#ffffff'); V(10, 0, 1, 2, '#ffffff'); V(14, 0, 1, 2, '#ffffff'); V(2, -5, 3, 2, '#ffd24a'); V(-6, -14, 2, 7, '#e8fcff'); V(-10, -16, 5, 2, '#e8fcff'); V(-1, -12, 2, 5, '#e8fcff'); V(12, -8, 9, 1, '#d8f4ff'); V(-12, -6, 6, 9, '#d8f4ff');
       }
       for (const w of st.wellen) {   // kleine Drachen-Schlangen
         // Blauer Geisterdrache: leuchtender Körper, Kopf mit Hörnern und Maul
@@ -280,7 +322,7 @@ const Eskorte = (() => {
       }
     }
     for (const p of st.schuesse) r(g, p.x - 2, p.y - 1, 4, 2, '#7ad8ff');
-    for (const p of st.feindSchuesse) r(g, p.x - (p.pfeil ? 4 : 2), p.y - 1, p.pfeil ? 8 : 3, 2, p.farbe);
+    for (const p of st.feindSchuesse) if (p.stern) { const a = Math.floor(zeit * 20) % 2; r(g, p.x - 3, p.y - (a ? 1 : 3), a ? 7 : 1, a ? 1 : 7, p.farbe); r(g, p.x - (a ? 0 : 2), p.y - (a ? 3 : 0), a ? 1 : 5, a ? 7 : 1, '#ffffff'); } else r(g, p.x - (p.pfeil ? 4 : 2), p.y - 1, p.pfeil ? 8 : 3, 2, p.farbe);
     g.restore();
   }
 
@@ -289,12 +331,16 @@ const Eskorte = (() => {
     const h = UI.h, c = cfg(), M = h.M, S = h.S;
     // Fortschrittsleiste oben
     const p = Math.min(1, fortschritt());
+    const boss = st.brueder && !st.brueder.besiegt;
+    if (!boss) {   // im Bosskampf stehen hier die Lebensbalken der Brüder
     h.panel(110, 3, 164, 16, '#ffd24a', 'rgba(20,20,40,.85)');
     M.fillStyle = 'rgba(255,255,255,.15)'; M.fillRect(h.X(116), h.Y(12), 152 * S, 3 * S);
     M.fillStyle = '#ffd24a'; M.fillRect(h.X(116), h.Y(12), 152 * S * p, 3 * S);
     c.checkpoints.forEach(cp => { const q = (cp - c.start) / (c.ende - c.start); M.fillStyle = '#7ad8ff'; M.fillRect(h.X(116 + 152 * q), h.Y(10), 2 * S, 7 * S); });
     const txt = { faehrt: 'Fracht fährt', umkaempft: 'Fracht UMKÄMPFT – Drohnen abschießen!', steht: 'Fracht steht – stell dich daneben', ziel: 'Fracht am Ziel!' }[st.status] || '';
     h.text(txt, 192, 4.5, 5, st.status === 'umkaempft' ? '#ff9a9a' : '#ffffff', 'center', false);
+    }
+    if (st.brueder && !st.brueder.besiegt) [[st.brueder.ninja, 'KLINGE', '#7affa8'], [st.brueder.bogen, 'PFEIL', '#7ac8ff']].forEach(([b, n, farbe], i) => { const x = 110 + i * 84; h.panel(x, 4, 80, 13, st.brueder.wut && b.hp > 0 ? '#ff5a5a' : farbe, 'rgba(14,14,30,.9)'); h.text(n + (b.hp <= 0 ? ' (dramatisch gefallen)' : st.brueder.wut ? ' – WUT' : ''), x + 4, 5.5, 4.2, '#ffffff', 'left', false); M.fillStyle = 'rgba(255,255,255,.15)'; M.fillRect(h.X(x + 4), h.Y(12), 72 * S, 3 * S); M.fillStyle = b.trefferT > 0 ? '#ffffff' : farbe; M.fillRect(h.X(x + 4), h.Y(12), 72 * S * Math.max(0, b.hp / c.brueder.hp), 3 * S); });
     // Herzen + Ultimate
     for (let i = 0; i < 3; i++) h.text('♥', 343 + i * 11, 38, 9, i < st.herzen ? '#ff4a6a' : '#4a3a4a');
     h.panel(300, 22, 78, 16, st.ult >= 100 ? '#ffd24a' : '#7a7a9a', 'rgba(20,20,40,.85)');
@@ -357,5 +403,6 @@ const Eskorte = (() => {
   }
   UI.registriere('potg', { start: potgStart, update: potgUpdate, mal: potgMal });
 
-  return { update, malWelt, malHUD, aktiv, get stats() { return st && st.stats; }, get zustand() { return st; } };
+  const musik = () => aktiv() && st && st.brueder && !st.brueder.besiegt ? (st.brueder.wut ? 'brueder_wut' : 'brueder') : null;
+  return { update, malWelt, malHUD, aktiv, musik, get stats() { return st && st.stats; }, get zustand() { return st; } };
 })();

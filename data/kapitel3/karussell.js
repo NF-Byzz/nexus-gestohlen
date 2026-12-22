@@ -34,7 +34,7 @@ DATA.quests.k3q6 = {
   titel: 'Das Karussell',
   schritte: [
     'Schnapp dir auf dem Karussell den goldenen Pfannenwender.',
-    'Gewinne mit deinem Double-Up-Partner alle vier Runden am Brett.',
+    'Gewinne mit deinem Double-Up-Partner alle sechs Runden am Brett.',
   ],
 };
 
@@ -63,10 +63,10 @@ DATA.tft = {
       { id: 'handschuh', name: 'Ein Handschuh (einzeln)', icon: 'H' },
     ],
     bots: [
-      { name: 'Duettgesang', farbe: '#f4f4f4', tempo: 40, will: 'pfanne', abgelenkt: true },   // macht zwischendurch Curls
-      { name: 'Reroller', farbe: '#ff6a6a', tempo: 44 },
-      { name: 'Hyper-Roller', farbe: '#ff9a3a', tempo: 36, will: 'pfanne' },
-      { name: 'Lobby-Bot', farbe: '#8a8ab8', tempo: 30 },
+      { name: 'Duettgesang', bild: 'duettgesang', farbe: '#f4f4f4', tempo: 40, will: 'pfanne', abgelenkt: true },   // macht zwischendurch Curls
+      { name: 'Reroller', bild: 'warwick', farbe: '#ff6a6a', tempo: 44 },
+      { name: 'Hyper-Roller', bild: 'zed', farbe: '#ff9a3a', tempo: 36, will: 'pfanne' },
+      { name: 'Lobby-Bot', bild: 'vasall', farbe: '#8a8ab8', tempo: 30 },
     ],
     textSieg: 'DER GOLDENE PFANNENWENDER! Ein Platz mehr auf dem Brett.',
     textFalsch: 'Du hast ... {ding}. Nicht den Pfannenwender. Nochmal?',
@@ -75,26 +75,65 @@ DATA.tft = {
     dialogNiederlage: 'k3_karussell_niederlage',
   },
 
-  // Einheiten: kosten 1–3. bild = Figur/NPC-Sprite. 3 gleiche (1★) werden zu einer 2★, 3×2★ = 3★.
+  // Eigenschaften: ab = Schwellen, wert = Bonus je Schwelle (Wirkung in engine/karussell.js)
+  traits: {
+    ritter: { name: 'Ritter', farbe: '#c8ccdc', ab: [2, 4], wert: [10, 22], info: 'blocken Schaden pro Treffer' },
+    wild: { name: 'Wild', farbe: '#6ac85a', ab: [2, 4], wert: [0.25, 0.6], info: 'greifen schneller an' },
+    yordle: { name: 'Yordle', farbe: '#ffb04a', ab: [2, 4], wert: [0.25, 0.45], info: 'weichen Angriffen aus' },
+    zauberer: { name: 'Zauberer', farbe: '#b07aff', ab: [2, 4], wert: [0.4, 1], info: 'Fähigkeiten machen mehr Schaden' },
+    assassine: { name: 'Assassine', farbe: '#ff5a6a', ab: [2], wert: [0.4], info: 'springen nach hinten, kritische Treffer' },
+    schlaeger: { name: 'Schläger', farbe: '#e8a07a', ab: [2, 3], wert: [0.25, 0.5], info: 'haben mehr Leben' },
+    nudel: { name: 'Nudelfüßler', farbe: '#ffe68a', ab: [2, 3], wert: [0.02, 0.04], info: 'das ganze Team heilt sich' },
+  },
+  // Einheiten: Kosten und Eigenschaften nach dem ersten Set des Vorbilds (Werte vereinfacht).
+  // kraft = Fähigkeit bei vollem Mana. bild = Monster-ID oder Figur. 3 gleiche = 2★, 9 gleiche = 3★.
   einheiten: [
-    { id: 'timo', name: 'Timo', kosten: 1, bild: 'timo' },
-    { id: 'decaff', name: 'Decaff-David', kosten: 1, bild: 'david' },
-    { id: 'schlaf', name: 'Schlaf-Julia', kosten: 1, bild: 'julia' },
-    { id: 'monster', name: 'Monster-Marian', kosten: 2, bild: 'marian' },
-    { id: 'bier', name: 'Feierabend-Patze', kosten: 2, bild: 'patze' },
-    { id: 'klinge', name: 'Bruder Klinge', kosten: 2, bild: 'ninjabruder' },
-    { id: 'prophet', name: 'Prophet Felix', kosten: 3, bild: 'felix' },
-    { id: 'kraehe', name: 'Krähenkönig', kosten: 3, bild: 'kraehenkoenig' },
+    { id: 'garen', name: 'Garen', kosten: 1, traits: ['ritter'], hp: 620, atk: 46, tempo: 0.65, reich: 20, kraft: 'wirbel', ruf: 'DEMACIA!' },
+    { id: 'darius', name: 'Darius', kosten: 1, traits: ['ritter'], hp: 580, atk: 50, tempo: 0.65, reich: 20, kraft: 'schlag', ruf: 'Dunk!' },
+    { id: 'warwick', name: 'Warwick', kosten: 1, traits: ['wild', 'schlaeger'], hp: 640, atk: 46, tempo: 0.65, reich: 20, kraft: 'biss', ruf: '*heul*' },
+    { id: 'tristana', name: 'Tristana', kosten: 1, traits: ['yordle'], hp: 440, atk: 48, tempo: 0.7, reich: 110, kraft: 'bombe', ruf: 'Bumm!' },
+    { id: 'timo', name: 'Timo', kosten: 1, traits: ['yordle', 'nudel'], hp: 520, atk: 38, tempo: 0.6, reich: 90, kraft: 'zufall', ruf: 'Was macht der Knopf?' },
+    { id: 'ahri', name: 'Ahri', kosten: 2, traits: ['wild', 'zauberer'], hp: 460, atk: 48, tempo: 0.65, reich: 100, kraft: 'strahl', ruf: '*Kugel*' },
+    { id: 'zed', name: 'Zed', kosten: 2, traits: ['assassine'], hp: 540, atk: 62, tempo: 0.7, reich: 20, kraft: 'schlag', ruf: 'Schatten!' },
+    { id: 'lulu', name: 'Lulu', kosten: 2, traits: ['yordle', 'zauberer'], hp: 500, atk: 46, tempo: 0.65, reich: 90, kraft: 'huhn', ruf: 'Verwandelt!' },
+    { id: 'blitzcrank', name: 'Blitzcrank', kosten: 2, traits: ['schlaeger'], hp: 700, atk: 50, tempo: 0.55, reich: 20, kraft: 'haken', ruf: 'HAKEN!' },
+    { id: 'patze', name: 'Patze', kosten: 2, traits: ['schlaeger', 'nudel'], hp: 660, atk: 56, tempo: 0.65, reich: 20, kraft: 'schlag', ruf: 'ALL IN!' },
+    { id: 'veigar', name: 'Veigar', kosten: 3, traits: ['yordle', 'zauberer'], hp: 480, atk: 50, tempo: 0.6, reich: 100, kraft: 'nuke', ruf: 'Ich bin NICHT klein!' },
+    { id: 'rengar', name: 'Rengar', kosten: 3, traits: ['wild', 'assassine'], hp: 620, atk: 72, tempo: 0.7, reich: 20, kraft: 'schlag', ruf: '*fauch*' },
+    { id: 'poppy', name: 'Poppy', kosten: 3, traits: ['yordle', 'ritter'], hp: 860, atk: 50, tempo: 0.55, reich: 20, kraft: 'schild', ruf: 'Hammer!' },
+    { id: 'volibear', name: 'Volibear', kosten: 3, traits: ['schlaeger'], hp: 900, atk: 68, tempo: 0.6, reich: 20, kraft: 'blitz', ruf: 'STURM!' },
+    { id: 'david', name: 'David', kosten: 3, traits: ['zauberer', 'nudel'], hp: 560, atk: 50, tempo: 0.6, reich: 100, kraft: 'strahl', ruf: 'Bewiesen. q.e.d.' },
+    { id: 'gnar', name: 'Gnar', kosten: 4, traits: ['wild', 'yordle'], hp: 900, atk: 74, tempo: 0.7, reich: 60, kraft: 'riese', ruf: 'GNAR!' },
+    { id: 'asol', name: 'Aurelion Sol', kosten: 4, traits: ['zauberer'], hp: 780, atk: 60, tempo: 0.6, reich: 110, kraft: 'nova', ruf: 'Bewundert mich.' },
+    { id: 'chogath', name: 'Cho\'Gath', kosten: 4, traits: ['schlaeger'], hp: 1150, atk: 72, tempo: 0.55, reich: 20, kraft: 'fressen', ruf: 'NOM.' },
+    { id: 'kayle', name: 'Kayle', kosten: 5, traits: ['ritter'], hp: 900, atk: 84, tempo: 0.95, reich: 80, kraft: 'unverwundbar', ruf: 'Göttlich!' },
+    { id: 'felix', name: 'Prophet Felix', kosten: 5, traits: ['zauberer', 'nudel'], hp: 850, atk: 70, tempo: 0.65, reich: 100, kraft: 'nova', ruf: 'Vorhergesehen.' },
+    // Nur Gegner
+    { id: 'vasall', name: 'Vasall', kosten: 0, traits: [], hp: 330, atk: 30, tempo: 0.55, reich: 20 },
+    { id: 'krug', name: 'Krug', kosten: 0, traits: [], hp: 900, atk: 62, tempo: 0.5, reich: 20, kraft: 'wirbel', ruf: '*brösel*' },
+    { id: 'wolf', name: 'Wolf', kosten: 0, traits: [], hp: 560, atk: 58, tempo: 0.8, reich: 20 },
+    { id: 'duett', name: 'Duettgesang', bild: 'duettgesang', kosten: 0, traits: ['schlaeger'], hp: 1500, atk: 100, tempo: 0.7, reich: 24, kraft: 'curl', ruf: '*Curl* *Curl* *Curl*' },
   ],
+  items: {
+    schwert: { name: 'Großes Schwert', icon: '†', info: '+25 Angriff' }, bogen: { name: 'Bogen', icon: ')', info: '+30 % Tempo' },
+    guertel: { name: 'Riesengürtel', icon: 'O', info: '+350 Leben' }, weste: { name: 'Kettenweste', icon: '#', info: 'blockt 15 Schaden' },
+    traene: { name: 'Träne', icon: 'v', info: 'doppelt so schnell Mana' }, handschuh: { name: 'Handschuh', icon: 'H', info: '30 % kritische Treffer' },
+  },
 
   shop: {
-    startGold: 10, einkommen: 5, maxZins: 2, rerollKosten: 2, teamLeben: 20, schadenNiederlage: 8,
+    startGold: 8, einkommen: 5, maxZins: 3, rerollKosten: 2, teamLeben: 20, schadenNiederlage: 6, itemsProUnit: 2,
+    // Wahrscheinlichkeit pro Kostenstufe (1–5) je Runde
+    chancen: [[1, 0, 0, 0, 0], [0.7, 0.3, 0, 0, 0], [0.45, 0.4, 0.15, 0, 0], [0.32, 0.36, 0.27, 0.05, 0], [0.2, 0.32, 0.33, 0.13, 0.02], [0.14, 0.24, 0.34, 0.21, 0.07]],
     gegner: [
-      { name: 'Lobby-Bot', staerke: 9, sieg: 'Piep. Bot verloren. Piep.', niederlage: 'Piep. Piep. Ihr habt gegen einen Bot verloren.' },
-      { name: 'Die Reroller', staerke: 17, sieg: 'Wir hätten noch einmal würfeln sollen.', niederlage: 'Einmal noch gewürfelt und zack.' },
-      { name: 'Hyper-Roller', staerke: 27, sieg: '87 Mal gewürfelt. Kein Sieg. Unfassbar.', niederlage: 'Würfeln ist ein Lebensstil.' },
-      { name: 'Duettgesang & Hantel', staerke: 40, sieg: 'Verloren?! ... Das sind 50 Curls Strafe.', niederlage: 'Chat, habt ihr das gesehen? Bizeps diff.' },
+      { name: 'Vasallen-Runde', bild: 'vasall', pve: true, team: ['vasall', 'vasall', 'vasall'], sieg: '*plopp* Ein Item fällt heraus.', niederlage: 'Gegen Vasallen verloren. Marian schaut weg.' },
+      { name: 'Lobby-Bot', bild: 'garen', team: ['garen', 'warwick', 'tristana'], sieg: 'Piep. Bot verloren. Piep.', niederlage: 'Piep. Piep. Ihr habt gegen einen Bot verloren.' },
+      { name: 'Krug-Runde', bild: 'krug', pve: true, team: ['krug', 'krug', 'wolf'], sieg: '*brösel* Zwei Items!', niederlage: 'Von Steinen verprügelt.' },
+      { name: 'Die Reroller', bild: 'warwick', team: ['warwick:2', 'garen:2', 'tristana:2', 'darius', 'ahri'], sieg: 'Wir hätten noch einmal würfeln sollen.', niederlage: 'Einmal noch gewürfelt und zack.' },
+      { name: 'Hyper-Roller', bild: 'rengar', team: ['zed:2', 'rengar', 'warwick:2', 'ahri:2', 'blitzcrank', 'lulu'], sieg: '87 Mal gewürfelt. Kein Sieg. Unfassbar.', niederlage: 'Würfeln ist ein Lebensstil.' },
+      { name: 'Duettgesang & Hantel', bild: 'duettgesang', team: ['duett', 'volibear', 'blitzcrank:2', 'poppy', 'asol', 'gnar', 'veigar'], sieg: 'Verloren?! ... Das sind 50 Curls Strafe.', niederlage: 'Chat, habt ihr das gesehen? Bizeps diff.' },
     ],
+    verstaerkung: 'VERSTÄRKUNG! {partner} ist auf dem eigenen Brett fertig und kommt rüber!',
+    itemText: 'Item: {item}! S fürs Brett, dann Q auf einer Einheit.',
     partnerStart: ['No pivot, no scout. Wir spielen, was kommt.', 'Kauf, was billig ist. Denken ist für Gold-Spieler.', 'Ich hab eine Monster White. Wir sind unbesiegbar.'],
     partnerStern: ['{einheit} hat jetzt {n} Sterne! So spielt man.', 'Zack, {n} Sterne. Kein Scouten nötig.', '{einheit} {n} Sterne. Ich hab es gewusst. Ohne nachzudenken.'],
     partnerReroll: ['Würfeln? Na gut. Aber nicht pivoten.', 'Noch ein Wurf und David kündigt die Freundschaft.'],
@@ -119,7 +158,7 @@ Object.assign(DATA.dialoge, {
         julia: 'Ein Karussell. Kann man sich da hinlegen und mitdrehen?',
         patze: 'Ich geh auf jedes Karussell all in.',
       } },
-      { s: 'erzaehler', t: 'ERST: Am Karussell den goldenen Pfannenwender schnappen. DANN: Am Brett mit deinem Double-Up-Partner vier Runden gewinnen.' },
+      { s: 'erzaehler', t: 'ERST: Am Karussell den goldenen Pfannenwender schnappen. DANN: Am Brett mit deinem Double-Up-Partner sechs Runden überstehen.' },
       { quest: 'k3q6', schritt: 0 },
     ],
   },
@@ -174,7 +213,7 @@ Object.assign(DATA.dialoge, {
       { s: 'felix', t: 'Der goldene Pfannenwender! Prophezeit. Natürlich.' },
       { s: 'duettgesang', t: 'Chat, er hat MEINEN Pfannenwender! Okay. Das sind 10 Curls Frust. *Curl*' },
       { quest: 'k3q6', schritt: 1 },
-      { s: 'erzaehler', t: 'Jetzt ans Brett (rechts). Double Up! A/D wählen, E kaufen, R würfeln, S fürs Brett. Drei gleiche Einheiten = 2 Sterne.' },
+      { s: 'erzaehler', t: 'Jetzt ans Brett (rechts). Double Up! A/D wählen, E kaufen, R würfeln, S fürs Brett. Drei gleiche Einheiten = 2 Sterne. Gleiche Eigenschaften geben Boni, Kreaturen lassen Items fallen (Q auf dem Brett legt sie an).' },
     ],
   },
   k3_karussell_niederlage: {
@@ -193,7 +232,9 @@ Object.assign(DATA.dialoge, {
     ],
   },
   k3_tft_sieg: {
+    nochmal: [{ s: 'marian', t: ['Schon wieder Platz 1! Double-Up-MASTER!', 'NO PIVOT! Und der Kaffee geht auf Felix.'] }],
     start: [
+      { wennFlag: 'fragment6_da', go: 'nochmal' }, { setze: 'fragment6_da' },
       { s: 'erzaehler', t: 'PLATZ 1. Konfetti fällt aus dem Himmel. Duettgesang lässt die Hantel fallen.' },
       { s: 'duettgesang', t: 'Chat ... sie haben gewonnen. Gegen MICH. ... Respekt. Ehrenrunde: 50 Curls. Für euch.' },
       { s: 'marian', t: 'NO PIVOT! NO SCOUT! DOUBLE UP MASTER!' },
@@ -203,8 +244,8 @@ Object.assign(DATA.dialoge, {
       { s: 'erzaehler', t: 'Auf dem Brett liegt ein Erinnerungs-Fragment. Das sechste.' },
       { gib: 'fragment6' },
       { quest: 'k3q6', fertig: true },
-      { s: 'erzaehler', t: 'Sechs Fragmente. Die Zeit zieht dich zurück. Zurück zur Silvesterparty. Zurück zum großen Knall ...' },
-      { aktion: 'zeitreise', zu: 'k3_finale', spawn: 'start' },
+      { aktion: 'riss' },
+      { s: 'erzaehler', t: 'Sechs Fragmente. Der letzte Riss führt zurück zur Silvesterparty. Zum großen Knall. Je mehr Sterne in deiner Chronik stehen, desto besser bist du vorbereitet.' },
     ],
   },
 });

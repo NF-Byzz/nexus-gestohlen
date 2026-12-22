@@ -131,8 +131,8 @@ Object.assign(DATA.dialoge, {
   k3_fragment3: {
     start: [
       { s: 'erzaehler', t: 'In der Truhe liegt ein Erinnerungs-Fragment. Darauf: ein gelbes Flughörnchen und eine Explosion.' },
-      { s: 'erzaehler', t: 'Es zieht dich weiter ...' },
-      { aktion: 'zeitreise', zu: 'k3_eskorte', spawn: 'start' },
+      { aktion: 'riss' },
+      { s: 'erzaehler', t: 'Ein Riss öffnet sich hinter der Truhe. Er kann warten. Hinter dir liegt noch eine ganze Insel. Und ein trauriger Raphael.' },
     ],
   },
 });

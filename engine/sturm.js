@@ -75,7 +75,7 @@ const Sturm = (() => {
         const drin = Math.abs(s.x - e.px) < 26 && Math.abs(s.y - e.py) < 30;
         e.fang = drin ? (e.fang || 0) + dt : Math.max(0, (e.fang || 0) - dt * 2);
         if (e.fang >= c.lagerDauer) {
-          S().lager.push(e.nr); Sound.sfx('fertig'); Welt.effekt('konfetti', e.px, e.py - 10);
+          S().lager.push(e.nr); if (S().lager.length >= 2) Spiel.setze('lager_beide'); Sound.sfx('fertig'); Welt.effekt('konfetti', e.px, e.py - 10);
           xp(c.xpLager, '(Söldnerlager)');
           UI.blase(Welt.spieler, c.lagerSpruch || 'Söldner rekrutiert!', 2);
         }
@@ -110,7 +110,7 @@ const Sturm = (() => {
       Sound.sfx('legendaer'); Welt.effektBei('spieler', 'lilaflamme');
       xp(c.xpTribut, '(Tribut!)');
       UI.toast('TRIBUT FÜR EUCH! ' + S().wir + ' : ' + S().die, '#9aff9a');
-      if (S().wir >= 3) { Spiel.setze('sturm_fluch'); Dialog.start(c.dialogFluch); }
+      if (S().wir >= 3) { if (!S().die) Spiel.setze('tribut_3_0'); Spiel.setze('sturm_fluch'); Dialog.start(c.dialogFluch); }
     } else if (tb.gegner >= 1) {
       S().die++; S().nr++; k.tribut = null; k.pauseT = c.pause;
       Sound.sfx('daneben'); xp(c.xpTrostpreis);
@@ -130,7 +130,7 @@ const Sturm = (() => {
     k.herzen--; s.unverwundbar = 1.2; Sound.sfx('aua'); UI.wackeln(4);
     if (k.herzen <= 0) {
       Spiel.zaehle('sturmTode');
-      k.herzen = maxHerzen(); k.schuesse = []; k.pings = [];
+      k.herzen = maxHerzen(); k.schuesse = []; k.pings = []; if (k.kampf) { k.kampf.tode++; k.kampf.strahlen = []; }
       s.x = cfg().arenaLinks * T + 8; s.y = boden(); s.vx = s.vy = 0; s.unverwundbar = 2;
       Sound.sfx('tod'); UI.toast(cfg().todText || 'Tot. Respawn.', '#ff9a9a');
     }
@@ -138,18 +138,30 @@ const Sturm = (() => {
   const maxHerzen = () => talent(7, 'a') ? 4 : 3;
   function kampfStart() {
     const c = cfg();
-    k.kampf = { hp: c.kern.hp, ringT: 2, pingT: 3.5, trefferT: 0, eCd: 0, winkel: 0, tot: false };
+    k.kampf = { hp: c.kern.hp, ringT: 2, pingT: 3.5, trefferT: 0, eCd: 0, winkel: 0, tot: false, phase: 1, strahlen: [], strahlT: 2, tode: 0 };
     k.herzen = maxHerzen();
-    Dialog.start(c.dialogKern);
+    Dialog.start(c.dialogKern, { danach: () => Regie.intro({ name: 'DER KERN DER REROLLER', titel: 'Bosskampf · Sturm-Nexus', farbe: '#6a3ab8', bild: 'kern', spruch: 'David: „ICH LEBE FÜR DIESEN MOMENT!“' }) });
   }
   function updateKampf(dt) {
     const c = cfg(), K = k.kampf, s = Welt.spieler, by = boden();
     const kx = c.kern.x * T + 8, ky = by - 22;
     K.trefferT = Math.max(0, K.trefferT - dt); K.eCd = Math.max(0, K.eCd - dt); k.heroCd = Math.max(0, k.heroCd - dt);
+    // Phasen: Der Kern würfelt seine Angriffe neu
+    const phase = K.hp > c.kern.hp * 0.66 ? 1 : K.hp > c.kern.hp * 0.33 ? 2 : 3;
+    if (phase > K.phase) {
+      K.phase = phase; k.schuesse = []; k.pings = []; K.strahlen = []; K.ringT = 2; K.pingT = 2.6; K.strahlT = 1.8;
+      Regie.phase(phase === 2 ? 'REROLL! NEUE ANGRIFFE' : 'LETZTER REROLL. ALLES!', '#d890ff'); Regie.funken(kx, ky, 70, ['#d890ff', '#ffffff', '#7ad8ff'], 170); Sound.sfx('knall');
+      UI.toast(phase === 2 ? 'Blitzsäulen! Raus aus dem hellen Streifen!' : 'Der Kern reißt auf! Gleich habt ihr ihn!', '#e0b0ff');
+    }
+    if (K.phase >= 2) {
+      K.strahlT -= dt;
+      if (K.strahlT <= 0) { K.strahlT = K.phase === 3 ? 2.5 : 3.4; const o = Math.random() * 30; for (const d of K.phase === 3 ? [-84, -42, 0, 42, 84] : [-60, 0, 60]) K.strahlen.push({ x: s.x + d + (d ? o - 15 : 0), t: 0 }); Sound.sfx('zischen'); }
+      for (let i = K.strahlen.length - 1; i >= 0; i--) { const b = K.strahlen[i]; if (!b) continue; const alt = b.t; b.t += dt; if (alt < 1 && b.t >= 1) { if (!i) { Sound.sfx('smite'); UI.wackeln(5); } } if (b.t > 1 && b.t < 1.25 && Math.abs(b.x - s.x) < 11) { treffer(); } if (b.t > 1.4) K.strahlen.splice(i, 1); }
+    }
     // Ring aus Kugeln (mit wandernder Lücke)
     K.ringT -= dt;
     if (K.ringT <= 0) {
-      K.ringT = c.kern.ringAlle; K.winkel += 0.45;
+      K.ringT = c.kern.ringAlle * (K.phase === 3 ? 0.85 : 1); K.winkel += 0.45;
       for (let i = 0; i < 12; i++) {
         const w = K.winkel + i * Math.PI / 6;
         st_push(kx, ky, Math.cos(w) * 58, Math.sin(w) * 58);
@@ -192,11 +204,13 @@ const Sturm = (() => {
   function st_push(x, y, vx, vy) { k.schuesse.push({ x, y, vx, vy, t: 0 }); }
   function schaden(n) {
     const K = k.kampf;
-    K.hp -= n; K.trefferT = 0.3; Sound.sfx('rumms'); UI.wackeln(5);
+    K.hp -= n; K.trefferT = 0.3; Sound.sfx('rumms'); UI.wackeln(5); Regie.stopp(n > 2 ? 0.16 : 0.045);
+    { const x = cfg().kern.x * T + 8; Regie.zahl(x + Math.random() * 16 - 8, boden() - 44, n, n > 2 ? '#ffd24a' : '#ffffff'); Regie.funken(x, boden() - 26, 8 + n * 5, ['#d890ff', '#ffffff', '#9a6ae8'], 110); }
     Welt.effekt('staub', cfg().kern.x * T + 8, boden() - 20);
     if (K.hp <= 0 && !K.tot) {
       K.tot = true; k.schuesse = []; k.pings = [];
-      Spiel.setze('kern_zerstoert'); Sound.sfx('knall'); UI.wackeln(14);
+      Spiel.setze('kern_zerstoert'); if (!K.tode) Spiel.setze('kern_makellos'); Sound.sfx('knall'); UI.wackeln(18); K.strahlen = [];
+      for (let i = 0; i < 3; i++) Regie.funken(cfg().kern.x * T + 8, boden() - 20 - i * 12, 60, ['#d890ff', '#ffffff', '#ffd24a', '#7ad8ff'], 120 + i * 60);
       for (let i = 0; i < 5; i++) Welt.effekt('konfetti', cfg().kern.x * T + 8 + (i - 2) * 14, boden() - 30);
       Dialog.start(cfg().dialogSieg);
     }
@@ -317,11 +331,17 @@ const Sturm = (() => {
     const kx = c.kern.x * T + 8, verflucht = Spiel.flag('sturm_fluch'), zerstoert = Spiel.flag('kern_zerstoert');
     if (!zerstoert) {
       const blitz = k.kampf && k.kampf.trefferT > 0;
-      r(g, kx - 14, by - 8, 28, 8, '#2a2a3a');
-      for (let i = 0; i < 12; i++) { const w = 6 + Math.round(Math.sin(i / 11 * Math.PI) * 10); r(g, kx - w / 2, by - 40 + i * 3, w, 3, blitz ? '#ffffff' : i % 2 ? '#7a4ac8' : '#9a6ae8'); }
-      r(g, kx - 2, by - 30, 4, 4, '#ffd24a');
-      if (!verflucht) { g.strokeStyle = `rgba(120,200,255,${0.5 + 0.3 * Math.sin(zeit * 4)})`; g.beginPath(); g.arc(kx, by - 22, 24, 0, Math.PI * 2); g.stroke(); }
-      else { g.fillStyle = 'rgba(60,0,60,0.35)'; g.fillRect(kx - 14, by - 42, 28, 34); }
+      const KP = k.kampf ? k.kampf.phase : 1, hy = by - 6 - Math.round(Math.sin(zeit * 2.2) * 3), jx = blitz ? Math.round(Math.random() * 4 - 2) : 0;
+      r(g, kx - 20, by - 6, 40, 6, '#2a2a3a'); r(g, kx - 15, by - 9, 30, 3, '#4a3a6a'); r(g, kx - 20, by - 6, 40, 1, '#8a6ac8');
+      const farb = KP === 3 ? ['#a82a6a', '#e85a9a'] : KP === 2 ? ['#5a3ad8', '#8a7aff'] : ['#7a4ac8', '#a878f0'];
+      for (let i = 0; i < 20; i++) { const w = i < 7 ? 6 + i * 3 : 27 - (i - 7) * 1.7; r(g, kx - w / 2 + jx, hy - 58 + i * 2.6, w, 3, blitz ? '#ffffff' : i % 3 ? farb[0] : farb[1]); r(g, kx - w / 2 + jx, hy - 58 + i * 2.6, 3, 3, blitz ? '#ffffff' : '#d8b8ff'); }
+      const px = Math.max(-3, Math.min(3, (s.x - kx) / 14)), lid = Math.sin(zeit * 0.9) > 0.97 ? 1 : 9;   // Auge verfolgt dich
+      r(g, kx - 8, hy - 42, 16, lid, '#ffe8a0'); if (lid > 1) { r(g, kx - 2 + px, hy - 42, 4, 9, KP === 3 ? '#c81a3a' : '#2a1040'); r(g, kx - 1 + px, hy - 40, 1, 2, '#ffffff'); }
+      if (KP >= 2) { [[-6, -52], [-4, -49], [-5, -46], [5, -30], [6, -27], [4, -24]].forEach(([x, y]) => r(g, kx + x, hy + y, 2, 4, '#ffe8ff')); } if (KP >= 3) { [[8, -44], [10, -41], [-9, -34], [-8, -31], [-10, -28], [0, -20], [1, -17]].forEach(([x, y]) => r(g, kx + x, hy + y, 2, 4, '#ffffff')); }
+      for (let i = 0; i < 3 + KP * 2; i++) { const w = zeit * (0.8 + KP * 0.5) + i * 6.28 / (3 + KP * 2), z = Math.sin(w); r(g, kx + Math.cos(w) * 30 - 2, hy - 32 + z * 9, 4, 7, z > 0 ? '#d8b8ff' : '#5a3a8a'); }   // Splitter kreisen
+      if (k.kampf && !k.kampf.tot && k.kampf.ringT < 0.7) { const q = 1 - k.kampf.ringT / 0.7; g.strokeStyle = `rgba(255,220,255,${q})`; g.lineWidth = 2; g.beginPath(); g.arc(kx, hy - 32, 40 * (1 - q) + 8, 0, 6.29); g.stroke(); }
+      if (k.kampf) for (const b of k.kampf.strahlen) { if (b.t < 1) { g.fillStyle = `rgba(200,140,255,${0.12 + b.t * 0.3})`; g.fillRect(Math.round(b.x - 11), 0, 22, by); r(g, b.x - 11, by - 3, 22, 3, '#ff6a9a'); } else { const a = 1 - (b.t - 1) / 0.4; g.globalAlpha = Math.max(0, a); r(g, b.x - 11, 0, 22, by, '#c88aff'); r(g, b.x - 5, 0, 10, by, '#ffffff'); for (let q = 0; q < 8; q++) r(g, b.x - 14 + ((q * 13 + zeit * 200) % 28), q * by / 8, 3, 12, '#ffe8ff'); g.globalAlpha = 1; } }
+      if (!verflucht) { g.strokeStyle = `rgba(120,200,255,${0.5 + 0.3 * Math.sin(zeit * 4)})`; g.beginPath(); g.arc(kx, by - 34, 38, 0, Math.PI * 2); g.stroke(); }
     } else {
       r(g, kx - 14, by - 8, 28, 8, '#2a2a3a'); r(g, kx - 10, by - 12, 6, 4, '#5a3a8a'); r(g, kx + 3, by - 11, 5, 3, '#5a3a8a');
     }
@@ -369,6 +389,7 @@ const Sturm = (() => {
     h.text(tipps.join(' · '), 8, 198, 5, 'rgba(255,255,255,.6)', 'left', false);
   }
 
-  return { update, malWelt, malHUD, malReittier, aktiv, stufe, get zustand() { return k; }, get daten() { return S(); } };
+  const musik = () => aktiv() && k && k.kampf && !k.kampf.tot ? (k.kampf.phase === 3 ? 'kern_wut' : 'kern') : null;
+  return { update, musik, malWelt, malHUD, malReittier, aktiv, stufe, get zustand() { return k; }, get daten() { return S(); } };
 })();
 window.Sturm = Sturm;

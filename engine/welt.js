@@ -1437,12 +1437,12 @@ const Welt = (() => {
     rect(g, x - 8, y - 18, 5, 4, '#f4e8c8'); rect(g, x + 4, y - 19, 4, 5, '#c8a02a');   // Karten + Krug
   }
   function malTanzkarten(g, x, y) {
-    const ids = ['sockgoth', 'patze', 'julia', 'david', 'marian'];
+    const ids = ['soggoth', 'patze', 'julia', 'david', 'marian'];
     ids.forEach((id, i) => {
       const t = zeit * 2.5 + i * 1.2, cx = x - 40 + i * 20, cy = y - 50 + Math.sin(t) * 8;
       g.save(); g.translate(Math.round(cx), Math.round(cy)); g.rotate(Math.sin(t * 0.7) * 0.3);
-      rect(g, -7, -10, 14, 20, id === 'sockgoth' ? '#ffd24a' : '#b8b8c4'); rect(g, -6, -9, 12, 18, '#2a2030');
-      rect(g, -4, -7, 8, 7, id === 'sockgoth' ? '#4a9a4a' : (DATA.figuren[id] ? DATA.figuren[id].farben.t : '#888'));
+      rect(g, -7, -10, 14, 20, id === 'soggoth' ? '#ffd24a' : '#b8b8c4'); rect(g, -6, -9, 12, 18, '#2a2030');
+      rect(g, -4, -7, 8, 7, id === 'soggoth' ? '#4a9a4a' : (DATA.figuren[id] ? DATA.figuren[id].farben.t : '#888'));
       g.restore();
     });
     for (let i = 0; i < 3; i++) rect(g, x - 30 + ((zeit * 30 + i * 25) % 60), y - 70 - (i * 7) % 14, 3, 4, '#ffffff');   // Noten

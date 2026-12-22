@@ -116,8 +116,8 @@ Object.assign(DATA.dialoge, {
       { s: 'erzaehler', t: 'In den Splittern liegt ein Erinnerungs-Fragment.' },
       { gib: 'fragment5' },
       { quest: 'k3q5', fertig: true },
-      { s: 'erzaehler', t: 'Es zieht dich weiter ...' },
-      { aktion: 'zeitreise', zu: 'k3_karussell', spawn: 'start' },
+      { aktion: 'riss' },
+      { s: 'erzaehler', t: 'Vor den Trümmern des Kerns flackert ein Zeitriss. David will noch bleiben. Natürlich will er das.' },
     ],
   },
 });
