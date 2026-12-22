@@ -25,6 +25,7 @@ const Finale = (() => {
       gott: { x: c.gottX * T, y: c.gottY, t: 0, trefferT: 0 },
       reitet: null, countdown: null, sieg: false,
       phase: 1, schilde: Reise.schilde(), schildMax: Reise.schilde(), strahlen: [], strahlT: 4, hammer: null, hammerT: 4, wellen: [],
+      helfer: Kobold.helfer(), betaeubt: 0, auftritt: null, ohneHammer: false,
     };
     anwenden();
     Regie.intro({ name: 'OBER-PATCH-GOTT', titel: 'Endgegner · Patch 26.1b', farbe: '#b8202a', bild: 'phreek', dauer: 3, spruch: '„Ich nerfe nicht. Ich BALANCIERE.“', danach: () => { if (f.schilde) UI.toast('Deine Chronik schützt dich: ' + f.schilde + ' Schilde!', '#ffd24a'); } });
@@ -100,6 +101,22 @@ const Finale = (() => {
     Welt.setzePlattformen(f.raketen.filter(r => r.zustand === 'lunte').map(r => ({ x: r.x - 8, y: oben(r), w: 16 })));
   }
 
+  // ---------- Hilferuf (R): Freunde, deren Sachen du dem Kobold abgejagt hast ----------
+  function hilferuf() {
+    const s = Welt.spieler, G = f.gott;
+    if (!f.helfer.length) { UI.toast('Niemand mehr da. Jetzt musst du allein ran!', '#ff9a9a'); Sound.sfx('daneben'); return; }
+    if (f.auftritt || f.countdown && f.betaeubt > 0) return;
+    const H = f.helfer.shift(), t = H.tut === 'zufall' ? rnd(['stille', 'schutz', 'nichts']) : H.tut;
+    f.auftritt = { bild: H.bild, t: 0, x: s.x + (s.x < G.x ? -50 : 50), spruch: H.spruch };
+    Regie.phase(H.titel, H.farbe || '#9aff9a'); Sound.sfx('chor');
+    if (t !== 'nichts') { f.notes = []; f.strahlen = []; f.hammer = null; f.wellen = []; }
+    if (t === 'stille' || t === 'hammer') f.betaeubt = 6;
+    if (t === 'revert') { f.nerfs = []; anwenden(); f.betaeubt = 3; }
+    if (t === 'schutz') { f.schilde += 2; f.schildMax = Math.max(f.schildMax, f.schilde); f.betaeubt = 2; }
+    if (t === 'hammer') f.ohneHammer = true;
+    Regie.funken(G.x, G.y, 50, [H.farbe || '#9aff9a', '#ffffff', '#ffd24a'], 150);
+    UI.toast(t === 'nichts' ? 'Timo hat das Licht im Bad angemacht.' : H.wirkung || 'Es hat geholfen. Irgendwie.', '#9aff9a');
+  }
   // ---------- Phasen 2 und 3: Nerf-Strahl und Balancing-Hammer ----------
   function updatePhasen(dt) {
     const c = cfg(), s = Welt.spieler, G = f.gott, by = boden(), ph = f.treffer < 2 ? 1 : f.treffer < 4 ? 2 : 3;
@@ -116,7 +133,7 @@ const Finale = (() => {
       if (b.t > 1.3 && b.t < 1.75 && Math.abs(b.x - s.x) < 14 && !f.reitet) getroffen(rnd(c.patchnotes));
       if (b.t > 2) f.strahlen.splice(i, 1);
     }
-    if (f.phase >= 3 && !f.hammer && (f.hammerT -= dt) <= 0) f.hammer = { x: rnd([c.links * T + 90, c.gottX * T, c.rechts * T - 90]), t: 0 };
+    if (f.phase >= 3 && !f.ohneHammer && !f.hammer && (f.hammerT -= dt) <= 0) f.hammer = { x: rnd([c.links * T + 90, c.gottX * T, c.rechts * T - 90]), t: 0 };
     if (f.hammer) {
       const H = f.hammer, alt = H.t; H.t += dt;
       if (alt < 1.1 && H.t >= 1.1) { Sound.sfx('knall'); UI.wackeln(16); Regie.stopp(0.07); Regie.funken(H.x, by - 6, 40, ['#ffd24a', '#c8a06a', '#ffffff'], 140); f.wellen.push({ x: H.x, dir: -1 }, { x: H.x, dir: 1 }); if (Math.abs(H.x - s.x) < 22 && s.y > by - 40) getroffen(rnd(c.patchnotes)); }
@@ -138,9 +155,12 @@ const Finale = (() => {
     else G.basisX += (c.gottX * T - G.basisX) * Math.min(1, dt * 0.5);
     G.x = G.basisX + Math.sin(G.t * 0.9) * c.gottSchweben;
 
-    updatePhasen(dt);
+    if (Input.pressed('ult')) hilferuf();
+    if (f.auftritt && (f.auftritt.t += dt) > 2.6) f.auftritt = null;
+    f.betaeubt = Math.max(0, f.betaeubt - dt);
+    if (!f.betaeubt) updatePhasen(dt);
     // Patchnotes (werden mit jedem Treffer schneller)
-    f.noteT -= dt;
+    if (!f.betaeubt) f.noteT -= dt;
     const takt = Math.max(c.noteMin, c.noteTakt - f.treffer * 0.18);
     if (f.noteT <= 0 && !f.countdown) {
       f.noteT = takt;
@@ -247,6 +267,14 @@ const Finale = (() => {
     // Hammer
     if (f.hammer) { const H = f.hammer, q = Math.min(1, H.t / 1.1), y = q < 0.7 ? 40 + Math.sin(q * 9) * 2 : 40 + Math.pow((q - 0.7) / 0.3, 2) * (by - 62); r(g, H.x - 22, by - 3, 44, 3, Math.floor(zeit * 14) % 2 ? '#ff3a3a' : '#ffb03a'); r(g, H.x - 3, y - 34, 6, 38, '#7a5030'); r(g, H.x - 20, y, 40, 22, '#8a8a9a'); r(g, H.x - 20, y, 40, 4, '#c8c8d8'); r(g, H.x - 20, y + 18, 40, 4, '#5a5a6a'); r(g, H.x - 13, y + 7, 26, 8, '#d02a2a'); g.fillStyle = '#ffffff'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('NERF', H.x, y + 14); }
     for (const w of f.wellen) { for (let k = 0; k < 5; k++) { const hh = 12 - k * 2; r(g, w.x - w.dir * k * 4 - 2, by - hh, 4, hh, k ? '#ff9a3a' : '#ffe8a0'); } }
+    if (f.betaeubt > 0) for (let k = 0; k < 5; k++) { const w = zeit * 5 + k * 1.26; r(g, G.x + Math.cos(w) * 30 - 2, G.y - 34 + Math.sin(w) * 7, 4, 4, k % 2 ? '#ffd24a' : '#ffffff'); }
+    if (f.auftritt) {   // Helfer springt vom Boden zum Gott und wieder herunter
+      const A = f.auftritt, p = Math.min(1, A.t / 2.4), hoch = Math.sin(p * Math.PI), x = A.x + (G.x - A.x) * hoch, y = by - hoch * (by - G.y - 10), dreh = hoch > 0.75;
+      for (let k = 1; k < 5; k++) { g.globalAlpha = 0.16 * (5 - k); r(g, x - 7, y - 20 + k * 6 * (p < 0.5 ? 1 : -1), 14, 18, '#9aff9a'); } g.globalAlpha = 1;
+      if (Monster.gibt(A.bild)) Monster.mal(g, A.bild, Math.round(x), Math.round(y), { blick: G.x > A.x ? 1 : -1 });
+      else { const hf = Sprites.figur(A.bild, DATA.figuren[A.bild] || DATA.npcs[A.bild]); g.drawImage(hf[dreh ? 'lauf1' : 'idle'][G.x > A.x ? 'r' : 'l'], Math.round(x - 9), Math.round(y - 24)); }
+      if (dreh) for (let k = 0; k < 8; k++) r(g, G.x + Math.cos(k * 0.785 + zeit * 9) * 26, G.y + Math.sin(k * 0.785 + zeit * 9) * 22, 6, 3, '#ffffff');
+    }
     const fr = Sprites.figur('phreek', DATA.npcs.phreek);
     g.save(); g.translate(Math.round(G.x + (G.trefferT > 0 ? Math.random() * 6 - 3 : 0)), Math.round(G.y)); g.scale(gr, gr);
     if (G.trefferT > 0 && Math.floor(zeit * 20) % 2) g.globalAlpha = 0.4;
@@ -279,6 +307,8 @@ const Finale = (() => {
       f.nerfs.forEach((n, i) => h.text('GENERFT: ' + c.nerfNamen[n], 246, 25 + i * 7, 4.6, '#ff9a9a', 'left', false));
     }
     for (let i = 0; i < f.schildMax; i++) h.text('◆', 374 - i * 10, f.nerfs.length ? 34 + f.nerfs.length * 7 : 24, 8, i < f.schilde ? '#ffd24a' : '#4a4050', 'center');
+    if (f.auftritt) { const t = '„' + f.auftritt.spruch + '“', b = h.breite(t, 7) + 16; h.panel(192 - b / 2, 113, b, 15, '#ffffff', 'rgba(16,10,30,.95)'); h.text(t, 192, 117, 7, '#ffffff', 'center', false); }
+    if (f.helfer.length) { h.panel(240, 182, 138, 13, '#9aff9a', 'rgba(16,30,24,.9)'); h.text('[R] Hilferuf: ' + f.helfer[0].name + (f.helfer.length > 1 ? '  (+' + (f.helfer.length - 1) + ')' : ''), 309, 185.5, 5.2, '#c8ffd0', 'center', false); }
     const tipp = f.countdown ? 'JETZT! Rakete rauf, E am Patch-Gott – vor 0!' : 'Rakete zündet → draufstellen → oben E · Grüne Kristalle = Revert';
     h.text(tipp, 8, 198, 5, f.countdown ? '#ffd24a' : 'rgba(255,255,255,.6)', 'left', false);
   }

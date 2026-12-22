@@ -31,6 +31,7 @@ Object.assign(DATA.dialoge, {
       } },
       { s: 'erzaehler', t: 'SO GEHT ES: Raketen zünden nacheinander. Stell dich drauf, flieg mit nach oben und drück am Patch-Gott E.' },
       { s: 'erzaehler', t: 'Fallende Patchnotes nerfen dich (Sprung, Tempo, Fähigkeit). Grüne Revert-Kristalle machen den Nerf rückgängig. Der letzte Treffer zählt nur im COUNTDOWN!' },
+      { s: 'erzaehler', t: 'NEU: Mit R rufst du um Hilfe. Timo kommt immer. Die anderen kommen, wenn du ihre Sachen vom Zeitkobold zurückgeholt hast.' },
       { quest: 'k3q7', schritt: 0 },
       { aktion: 'finaleStart' },
     ],

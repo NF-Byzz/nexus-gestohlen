@@ -42,10 +42,20 @@
     name.slice(0, 2).forEach((z, i) => h.text(z, x + b / 2, y + b * 0.7 + i * gr, gr, '#ffffff', 'center', false));
     if (b >= 50) h.umbrechen(k.text || '', b - 6, gr * 0.85).slice(0, 4).forEach((z, i) => h.text(z, x + b / 2, y + b * 0.76 + Math.min(2, name.length) * gr + i * gr * 0.95, gr * 0.82, '#d8d0f0', 'center', false));
     const kreis = (cx, cy, wert, farbe, txt = '#ffffff') => { h.panel(cx - gr * 0.9, cy - gr * 0.9, gr * 1.8, gr * 1.8, '#150d1c', farbe); h.text(String(wert), cx, cy - gr * 0.55, gr, txt, 'center', false); };
-    if (!opt.brett) kreis(x + gr, y + gr, k.mana, '#2a5ac8');
+    if (!opt.brett) kreis(x + gr, y + gr, opt.mana != null ? opt.mana : k.mana, '#2a5ac8', opt.mana != null && opt.mana < k.mana ? '#9aff9a' : '#ffffff');
     const a = opt.atk != null ? opt.atk : k.atk, l = opt.hp != null ? opt.hp : k.hp;
     kreis(x + gr, y + hoehe - gr, a, '#c8a02a', a > k.atk ? '#9aff9a' : '#ffffff');
     kreis(x + b - gr, y + hoehe - gr, l, '#c83a3a', l < k.hp ? '#ffd0a0' : '#ffffff');
+  }
+
+  // Auswahl-Markierung: dicker, pulsierender Rahmen mit Ecken und hüpfendem Zeiger darüber
+  function auswahl(x, y, b, hh, farbe = '#ffd24a', oben = true) {
+    const z = jetzt(), p = 2 + Math.sin(z * 7) * 0.7, F = (X, Y, B2, H2, c) => fuell(X, Y, B2, H2, c);
+    const ring = (r, d, c) => { F(x - r, y - r, b + r * 2, d, c); F(x - r, y + hh + r - d, b + r * 2, d, c); F(x - r, y - r, d, hh + r * 2, c); F(x + b + r - d, y - r, d, hh + r * 2, c); };
+    ring(p + 1.6, 1.6, '#120a18'); ring(p, 2, farbe);
+    for (const [cx, cy, sx, sy] of [[x - p, y - p, 1, 1], [x + b + p, y - p, -1, 1], [x - p, y + hh + p, 1, -1], [x + b + p, y + hh + p, -1, -1]]) { F(sx > 0 ? cx - 1 : cx - 6, sy > 0 ? cy - 1 : cy - 1.5, 7, 2.5, '#ffffff'); F(sx > 0 ? cx - 1 : cx - 1.5, sy > 0 ? cy - 1 : cy - 6, 2.5, 7, '#ffffff'); }
+    const mx = x + b / 2, my = (oben ? y - p - 12 : y + hh + p + 12) + Math.abs(Math.sin(z * 5)) * (oben ? -3 : 3);
+    for (const [r, c] of [[1.6, '#120a18'], [0, farbe]]) for (let i = 0; i < 7; i++) { const w = 13 - i * 2 + r * 2; F(mx - w / 2, oben ? my + i * 1.3 - r : my - i * 1.3 - r, w, 1.4 + r * 2, c); }
   }
 
   // =================================================================
@@ -213,6 +223,7 @@
       if (pk.ereignis === 'frisst' && pk.ausgewertet && i === pk.opfer && pk.fress > 0.55) return;
       const kd = K(k.id);
       if (pk.offen[i] && (k.golden || kd.seltenheit === 'legendaer')) { M.globalAlpha = 0.3 + 0.15 * Math.sin(zeit * 6); fuell(x - 6, y - 6, 72, 96, k.golden ? '#ffd24a' : '#ff9a2a'); M.globalAlpha = 1; }
+      if (i === pk.sel && !pk.offen[i]) auswahl(x, y, 60, 84, '#7ad8ff');
       malKarte(kd, x, y, 60, { verdeckt: !pk.offen[i], golden: k.golden, markiert: i === pk.sel && !pk.offen[i], drehung: pk.offen[i] ? pk.offenT[i] / 0.25 : null });
       if (pk.offen[i] && k.info && pk.offenT[i] > 0.3) { if (k.info.neu) { h.panel(x + 18, y + 84, 24, 9, '#7aff9a', '#1a4a2a'); h.text('NEU', x + 30, y + 86, 4.6, '#9affb0', 'center', false); } else if (k.info.staub) h.text('+' + k.info.staub + ' Staub', x + 30, y + 86, 4.6, '#9ac8ff', 'center', false); }
     });
@@ -251,7 +262,16 @@
   const PLATZ = 5;
   function seite(deck, hp, mana) { return { hp, max: hp, maxMana: mana - 1, mana: 0, deck: mischen(deck.slice()), hand: [], brett: [], heldenkraft: false, eis: false, tote: [], wackel: 0 }; }
   function ziehen(s) { if (s.deck.length && s.hand.length < 7) s.hand.push(s.deck.pop()); }
-  function diener(id) { const k = K(id); return { nr: ++uid, id, atk: k.atk, hp: k.hp, maxHp: k.hp, spott: !!k.spott, schild: !!k.schild, bereit: !!k.ansturm, eis: 0, treffer: 0, neu: 0.35 }; }
+  const regel = n => !!d && !!d.regel && d.regel.id === n;
+  const kosten = id => regel('billig') ? 1 : K(id).mana;
+  function diener(id) {
+    const m = dienerRoh(id);
+    if (regel('riesen')) { m.atk += 2; m.hp += 2; m.maxHp += 2; }
+    if (regel('tausch')) { const a = m.atk; m.atk = m.hp; m.hp = m.maxHp = Math.max(1, a); }
+    if (regel('ansturm')) m.bereit = true;
+    return m;
+  }
+  function dienerRoh(id) { const k = K(id); return { nr: ++uid, id, atk: k.atk, hp: k.hp, maxHp: k.hp, spott: !!k.spott, schild: !!k.schild, bereit: !!k.ansturm, eis: 0, treffer: 0, neu: 0.35 }; }
   const gegenueber = s => s === d.ich ? d.er : d.ich;
   const angriff = m => m.atk + (K(m.id).wut && m.hp < m.maxHp ? 5 : 0);
 
@@ -261,14 +281,19 @@
     const l = Object.keys(st().sammlung).filter(id => K(id) && K(id).seltenheit === 'legendaer' && id !== 'felix').sort((a, b) => (b === 'soggoth') - (a === 'soggoth') || K(a).mana - K(b).mana).slice(0, 6);
     deck.push(...l);
     d = { cfg: D, st: arg, ich: seite(deck, D.leben >= 30 ? 30 : D.leben, D.startMana), er: seite(D.gegnerDeck, D.leben, D.startMana), zone: 'hand', sel: 0, angreifer: null, zug: 'ich', runde: 0, aiT: 0, log: D.start, logT: 3, vorbei: null, stoss: null, zahlen: [], funken: [], tote: [], strahl: null, phase2: false, zeit: 0, wut: 0 };
+    if (D.chaos) {   // Kartenchaos: jedes Mal eine andere Regel
+      const n = Spiel.stats.chaosNr = (Spiel.stats.chaosNr || 0) + 1, R = DATA.chaosRegeln; d.regel = arg.regel ? R.find(x => x.id === arg.regel) : R[(n - 1) % R.length];
+      if (regel('timo')) { const alle = packbar(); for (const s of [d.ich, d.er]) s.deck = Array.from({ length: 16 }, () => rnd(alle)); }
+    }
     for (let i = 0; i < 3; i++) { ziehen(d.ich); ziehen(d.er); } ziehen(d.er);
     zugStart(d.ich);
-    if (window.Regie) Regie.intro({ name: D.gegnerName, titel: arg.duell === 'goetter' ? 'Geheimer Boss' : 'Kartenduell', farbe: D.goetter ? '#b83a6a' : '#c8a05a', bild: D.bild });
+    if (window.Regie) Regie.intro({ name: d.regel ? d.regel.name : D.gegnerName, titel: d.regel ? 'Kartenchaos! Heutige Regel:' : arg.duell === 'goetter' ? 'Geheimer Boss' : 'Kartenduell', farbe: D.goetter ? '#b83a6a' : '#c8a05a', bild: D.bild, dauer: d.regel ? 3.4 : 2.3, spruch: d.regel && d.regel.text });
   }
   function zugStart(s) {
     s.maxMana = Math.min(d.cfg.maxMana, s.maxMana + 1); s.mana = s.maxMana; s.heldenkraft = false; s.tote = [];
     s.brett.forEach(m => { m.bereit = true; }); ziehen(s);
     if (s === d.er && d.cfg.value) ziehen(s);
+    if (regel('besuch')) { const m = beschwoeren(s, rnd(packbar().filter(id => K(id).mana <= 5))); if (m) m.neu = 0.6; }
     if (s === d.ich) d.runde++;
   }
   function zugEnde(s) {
@@ -327,8 +352,8 @@
   }
   function ausspielen(s, idx) {
     const id = s.hand[idx], k = K(id);
-    if (k.mana > s.mana || s.brett.length >= PLATZ) return false;
-    s.mana -= k.mana; s.hand.splice(idx, 1);
+    if (kosten(id) > s.mana || s.brett.length >= PLATZ) return false;
+    s.mana -= kosten(id); s.hand.splice(idx, 1);
     const m = beschwoeren(s, id); Sound.sfx('karte');
     if (k.mana >= 7) { UI.wackeln(8); Sound.sfx('rumms'); d.wut = 0.4; }
     if (k.spruch) sagen(k.spruch);
@@ -346,6 +371,7 @@
         was = true; s.brett = s.brett.filter(m => m.hp > 0);
         for (const m of tot) {
           s.tote.push(m.id); d.tote.push({ m, t: 0 });
+          if (regel('huhn') && m.id !== 'huhn') beschwoeren(s, 'huhn');
           switch (K(m.id).tod) {
             case 'ziehen': ziehen(s); break;
             case 'zwei': beschwoeren(s, rnd(packbar().filter(id => K(id).mana === 2 && !DATA.figuren[id]))); break;
@@ -379,6 +405,13 @@
     else if (d.ich.hp <= 0) { d.vorbei = 'niederlage'; d.endeT = 0; sagen(d.cfg.niederlage); Sound.sfx('tod'); Spiel.zaehle('arenaNiederlagen'); }
   }
 
+  // Jeder Sieg bringt Staub, jeder dritte eine goldene Legendary, die dir noch fehlt
+  function chaosLohn() {
+    Spiel.zaehle('chaosSiege'); st().staub += 400; UI.toast('KARTENCHAOS GEWONNEN! +400 Staub', '#9ac8ff');
+    if (Spiel.stats.chaosSiege % 3) return UI.toast('Noch ' + (3 - Spiel.stats.chaosSiege % 3) + ' bis zur goldenen Legendary', '#ffd24a');
+    const leg = packbar().filter(id => K(id).seltenheit === 'legendaer'), fehlt = leg.filter(id => !besitzt(id)), id = rnd(fehlt.length ? fehlt : leg);
+    einsammeln(id, true); Sound.sfx('legendaer'); UI.toast('GOLDENE LEGENDARY: ' + K(id).name + '!', '#ffd24a');
+  }
   function duellUpdate(dt) {
     d.zeit += dt; d.wut = Math.max(0, d.wut - dt); d.logT = Math.max(0, d.logT - dt);
     d.ich.brett.concat(d.er.brett).forEach(m => { m.treffer = Math.max(0, m.treffer - dt); m.neu = Math.max(0, m.neu - dt); });
@@ -391,6 +424,7 @@
         UI.schliessen();
         const sieg = d.vorbei === 'sieg', dia = sieg ? d.st.sieg : d.st.niederlage;
         if (sieg) { Spiel.setze('duell_' + d.st.duell + '_gewonnen'); Spiel.zaehle('duellSiege'); }
+        if (sieg && d.regel) chaosLohn();
         Spiel.speichern(); if (dia) Dialog.start(dia);
       }
       return;
@@ -401,8 +435,8 @@
     if (Input.pressed('ability') && !s.heldenkraft && s.mana >= 2) { s.mana -= 2; s.heldenkraft = true; fx(s, d.er, '#ff8a2a'); schadenAn(d.er, 'held', 2); Sound.sfx('aua'); sagen('Feuerstoß! Direkt ins Gesicht.'); pruefeEnde(); return; }
     if (d.zone === 'ziel') {
       const z = ziele(d.er);
-      if (Input.pressed('left')) d.sel = (d.sel + z.length - 1) % z.length;
-      if (Input.pressed('right')) d.sel = (d.sel + 1) % z.length;
+      if (Input.pressed('left')) { d.sel = (d.sel + z.length - 1) % z.length; Sound.sfx('klick'); }
+      if (Input.pressed('right')) { d.sel = (d.sel + 1) % z.length; Sound.sfx('klick'); }
       if (Input.pressed('pause') || Input.pressed('down')) { d.zone = 'brett'; d.sel = 0; return; }
       if (Input.pressed('act')) { angreifen(s, d.angreifer, z[Math.min(d.sel, z.length - 1)]); d.zone = 'brett'; d.sel = 0; }
       return;
@@ -412,12 +446,13 @@
     if (Input.pressed('down')) { d.zone = 'hand'; d.sel = 0; return; }
     if (n === 0) { d.zone = 'hand'; return; }
     d.sel = Math.min(d.sel, n - 1);
-    if (Input.pressed('left')) d.sel = (d.sel + n - 1) % n;
-    if (Input.pressed('right')) d.sel = (d.sel + 1) % n;
+    if (Input.pressed('left')) { d.sel = (d.sel + n - 1) % n; Sound.sfx('klick'); }
+    if (Input.pressed('right')) { d.sel = (d.sel + 1) % n; Sound.sfx('klick'); }
     if (!Input.pressed('act')) return;
     if (d.zone === 'hand') {
       if (d.sel === s.hand.length) { zugEnde(s); if (d.vorbei) return; d.zug = 'er'; d.aiT = 0.8; zugStart(d.er); sagen(d.cfg.gegnerZug); return; }
-      if (!ausspielen(s, d.sel)) { Sound.sfx('daneben'); sagen(s.brett.length >= PLATZ ? 'Das Brett ist voll.' : 'Nicht genug Mana.'); }
+      if (ausspielen(s, d.sel)) { if (s.hand.length) d.sel = Math.min(d.sel, s.hand.length - 1); }   // nie versehentlich auf „Zug beenden“ rutschen
+      else { Sound.sfx('daneben'); sagen(s.brett.length >= PLATZ ? 'Das Brett ist voll.' : 'Nicht genug Mana.'); }
     } else {
       const m = s.brett[d.sel];
       if (m && kannAngreifen(m)) { d.angreifer = m; d.zone = 'ziel'; d.sel = 0; }
@@ -433,7 +468,7 @@
     const s = d.er, C = d.cfg, w = C.gegnerName, klug = Math.random() < C.klug;
     if (C.verwirrt && !d.gefragt && Math.random() < C.verwirrt) { d.gefragt = true; sagen(w + ': ' + rnd(C.sprueche)); d.aiT = 1.3; return; }
     if (d.phase2 && !d.starrt) { d.starrt = true; fx(s, d.ich, '#ff5a8a'); const z = rnd(d.ich.brett.concat(['held'])); schadenAn(d.ich, z, 3); Sound.sfx('smite'); sagen('Das Auge starrt ' + (z === 'held' ? 'dich' : K(z.id).name) + ' an. 3 Schaden.'); d.aiT = 1; aufraeumen(); return; }
-    const spielbar = s.hand.map((id, i) => [id, i]).filter(([id]) => K(id).mana <= s.mana && !(id === 'todesschwinge' && s.brett.length >= d.ich.brett.length));
+    const spielbar = s.hand.map((id, i) => [id, i]).filter(([id]) => kosten(id) <= s.mana && !(id === 'todesschwinge' && s.brett.length >= d.ich.brett.length));
     if (spielbar.length && s.brett.length < PLATZ) {
       const [id, i] = klug ? spielbar.sort((a, b) => K(b[0]).mana - K(a[0]).mana)[0] : rnd(spielbar);
       sagen(w + ' spielt ' + K(id).name + '. ' + (K(id).spruch || '')); ausspielen(s, i); return;
@@ -460,6 +495,30 @@
     if (z === d.ich) return { x: 43, y: 184 }; if (z === d.er) return { x: 43, y: 18 };
     for (const [s, y] of [[d.er, 30], [d.ich, 98]]) { const i = s.brett.indexOf(z); if (i >= 0) return { x: 206 - s.brett.length * ABST / 2 + i * ABST + B / 2, y: y + BH / 2 }; }
     return z.letzt || { x: 200, y: 88 };
+  }
+  // Zeiger auf Brett, Ziel und Knopf, Zielpfeil und große Vorschau links
+  function zeigeAuswahl(s, e, zl, ab, nichts) {
+    const h = UI.h, M = h.M, zeit = jetzt(), ich = d.zug === 'ich';
+    let karte = null, kopf = '', unten = [], farbe = '#ffd24a';
+    if (ich && d.zone === 'hand' && d.sel === s.hand.length) { auswahl(334, 164, 45, 24, '#ffd24a'); kopf = 'ZUG BEENDEN'; unten = [nichts ? 'Nichts mehr zu tun.' : 'Du kannst noch etwas tun!']; }
+    else if (ich && d.zone === 'hand') { const id = s.hand[d.sel], k = K(id), geht = kosten(id) <= s.mana; karte = [k, { mana: kosten(id), golden: id === 'soggoth' }]; kopf = 'DEINE HAND'; farbe = geht ? '#ffd24a' : '#ff6a5a'; unten = [geht ? (s.brett.length >= PLATZ ? 'Das Brett ist voll' : 'E = ausspielen') : 'Zu teuer: ' + kosten(id) + ' Mana']; }
+    else if (ich && d.zone === 'brett' && s.brett[d.sel]) {
+      const m = s.brett[d.sel], o = ort(m), kann = kannAngreifen(m); if (!d.stoss) auswahl(o.x - B / 2, o.y - BH / 2, B, BH, kann ? '#ffd24a' : '#b0a8c0');
+      karte = [K(m.id), { atk: angriff(m), hp: m.hp, mana: K(m.id).mana }]; kopf = 'DEIN BRETT'; farbe = kann ? '#ffd24a' : '#b0a8c0'; unten = [kann ? 'E = angreifen' : m.eis ? 'Eingefroren' : 'Kann gerade nicht'];
+    } else if (ich && d.zone === 'ziel' && zl.length) {
+      const z = zl[Math.min(d.sel, zl.length - 1)], m = d.angreifer, a = ort(m), feld = x => x === 'held' ? [5, 3, 76, 30] : [ort(x).x - B / 2, ort(x).y - BH / 2, B, BH], zf = feld(z), b = { x: zf[0] + zf[2] / 2, y: zf[1] + zf[3] / 2 };
+      zl.forEach(x => { if (x !== z) { const q = feld(x); M.globalAlpha = 0.6; fuell(q[0] - 2, q[1] - 2, q[2] + 4, 1.5, '#ff6a5a'); fuell(q[0] - 2, q[1] + q[3] + 0.5, q[2] + 4, 1.5, '#ff6a5a'); fuell(q[0] - 2, q[1] - 2, 1.5, q[3] + 4, '#ff6a5a'); fuell(q[0] + q[2] + 0.5, q[1] - 2, 1.5, q[3] + 4, '#ff6a5a'); M.globalAlpha = 1; } });
+      for (let i = 0; i < 18; i++) { const p = ((i / 18) + zeit * 0.6) % 1, X = a.x + (b.x - a.x) * p, Y = a.y + (b.y - a.y) * p - Math.sin(p * Math.PI) * 16; fuell(X - 3, Y - 3, 6, 6, '#120a18'); fuell(X - 2, Y - 2, 4, 4, '#ff5a4a'); }
+      auswahl(a.x - B / 2, a.y - BH / 2, B, BH, '#6aff6a', false); auswahl(zf[0], zf[1], zf[2], zf[3], '#ff5a4a', z !== 'held');
+      kopf = 'ZIEL WÄHLEN'; farbe = '#ff5a4a'; const n = angriff(m);
+      if (z === 'held') unten = [n + ' Schaden', e.hp - n <= 0 ? 'DAS IST DER SIEG!' : 'Danach: ' + (e.hp - n) + ' Leben'];
+      else { karte = [K(z.id), { atk: angriff(z), hp: z.hp, mana: K(z.id).mana }]; unten = [z.schild ? 'Schild fängt es ab' : z.hp <= n ? 'Ziel stirbt' : 'Ziel überlebt', m.schild ? 'Dein Schild hält' : m.hp <= angriff(z) ? 'Deiner stirbt auch' : 'Deiner überlebt']; }
+    }
+    if (!kopf) { h.text(ich ? '' : 'Gegner ist dran ...', 43, 96, 5.5, '#b0a8c0', 'center', false); return; }
+    h.panel(5, 36, 76, 10, farbe, 'rgba(20,12,28,.95)'); h.text(kopf, 43, 38.3, 5.4, farbe, 'center', false);
+    if (karte) malKarte(karte[0], 9, 49, 68, karte[1]);
+    else if (d.zone === 'ziel') malPortraet({ bild: d.cfg.bild }, 13, 62, 60, 50);
+    unten.forEach((t, i) => h.text(t, 43, 150 + i * 8, Math.min(5.6, 5.6 * 74 / h.breite(t, 5.6)), i ? '#ffffff' : farbe, 'center', false));
   }
   function duellMal() {
     const h = UI.h, M = h.M, s = d.ich, e = d.er, zeit = jetzt(), G = d.cfg.goetter;
@@ -500,20 +559,27 @@
     if (d.strahl) { const a = ort(d.strahl.von), b = ort(d.strahl.zu), p = Math.min(1, d.strahl.t / 0.25); for (let k = 0; k < 14; k++) { const q = Math.max(0, p - k * 0.03); fuell(a.x + (b.x - a.x) * q - 4 + k * 0.2, a.y + (b.y - a.y) * q - 4 + Math.sin(k) * 2, 8 - k * 0.4, 8 - k * 0.4, k < 3 ? '#ffffff' : d.strahl.c); } }
     h.panel(92, 81.5, 284, 12, '#8a6a4a', 'rgba(20,12,8,.92)');
     let info = d.log || '';
+    if (d.regel) h.text('Regel: ' + d.regel.kurz, 300, 13, 4.8, '#d890ff', 'right', false);
     if (!d.logT && d.zug === 'ich' && !d.vorbei) {
       const id = d.zone === 'hand' ? s.hand[d.sel] : d.zone === 'brett' ? (s.brett[d.sel] || {}).id : null;
-      if (id) { const k = K(id); info = k.name + ' (' + k.mana + ' Mana): ' + k.text; } else if (d.zone === 'hand' && d.sel === s.hand.length) info = 'Zug beenden.';
+      if (id) { const k = K(id); info = k.name + ' (' + kosten(id) + ' Mana): ' + k.text; } else if (d.zone === 'hand' && d.sel === s.hand.length) info = 'Zug beenden.';
     }
     h.text(info, 234, 84.5, Math.min(5.2, 5.2 * 276 / Math.max(1, h.breite(info, 5.2))), '#ffe8c8', 'center', false);
     const ab = Math.min(38, 236 / Math.max(1, s.hand.length));
     s.hand.forEach((id, i) => {
-      const mark = d.zone === 'hand' && d.sel === i && d.zug === 'ich', kann = K(id).mana <= s.mana && d.zug === 'ich', x = 88 + i * ab, y = 157 - (mark ? 7 : 0);
-      malKarte(K(id), x, y, B, { markiert: mark, golden: id === 'soggoth' }); if (!kann) fuell(x, y, B, BH, 'rgba(0,0,0,.45)');
+      const mark = d.zone === 'hand' && d.sel === i && d.zug === 'ich', kann = kosten(id) <= s.mana && d.zug === 'ich', x = 88 + i * ab, y = 157 - (mark ? 7 : 0);
+      if (mark) return;
+      if (kann) { M.globalAlpha = 0.55; fuell(x - 1.5, y - 1.5, B + 3, BH + 3, '#6aff6a'); M.globalAlpha = 1; }
+      malKarte(K(id), x, y, B, { golden: id === 'soggoth', mana: kosten(id) }); if (!kann) fuell(x, y, B, BH, 'rgba(0,0,0,.55)');
     });
-    if (d.zone === 'hand' && d.sel < s.hand.length && d.zug === 'ich') malKarte(K(s.hand[d.sel]), 88 + d.sel * ab, 150, B + 4, { markiert: true, golden: s.hand[d.sel] === 'soggoth' });
-    const nichts = d.zug === 'ich' && !s.hand.some(id => K(id).mana <= s.mana) && !s.brett.some(kannAngreifen);
+    if (d.zone === 'hand' && d.sel < s.hand.length && d.zug === 'ich' && !d.vorbei) {   // gewählte Handkarte: größer, vorn, mit Zeiger
+      const id = s.hand[d.sel], x = 88 + d.sel * ab - 2, kann = kosten(id) <= s.mana;
+      auswahl(x, 148, B + 6, (B + 6) * 1.4, kann ? '#ffd24a' : '#ff6a5a'); malKarte(K(id), x, 148, B + 6, { markiert: true, golden: id === 'soggoth', mana: kosten(id) });
+    }
+    const nichts = d.zug === 'ich' && !s.hand.some(id => kosten(id) <= s.mana) && !s.brett.some(kannAngreifen);
     h.panel(334, 164, 45, 24, d.zone === 'hand' && d.sel === s.hand.length ? '#ffffff' : nichts && zeit % 0.8 < 0.4 ? '#ffffff' : '#7aff7a', d.zug === 'ich' ? 'rgba(20,70,30,.95)' : 'rgba(50,50,50,.95)');
     h.text(d.zug === 'ich' ? 'Zug' : 'Gegner', 356.5, 168, 5.5, '#ffffff', 'center', false); h.text(d.zug === 'ich' ? 'beenden' : 'ist dran', 356.5, 176, 5.5, '#ffffff', 'center', false);
+    if (!d.vorbei) zeigeAuswahl(s, e, zl, ab, nichts);
     for (const q of d.zahlen) { const o = ort(q.z), g = 9 + (q.t < 0.15 ? 5 : 0); M.globalAlpha = Math.max(0, 1 - q.t); h.text(q.n, o.x, o.y - 6 - q.t * 18, g, q.c, 'center'); M.globalAlpha = 1; }
     d.funken.forEach(f => fuell(f.x, f.y, 3, 3, f.c));
     if (d.wut > 0) fuell(0, 0, 384, 208, `rgba(255,${G ? 60 : 200},${G ? 120 : 90},${d.wut * 0.5})`);

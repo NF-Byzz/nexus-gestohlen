@@ -34,7 +34,7 @@ const Reise = (() => {
     }
   }
   function update(dt) {
-    diamanten(dt);
+    diamanten(dt); Kobold.update(dt);
     if ((pruefT -= dt) > 0 || !E() || Spiel.kapitel !== 'k3') return;
     pruefT = 0.5;
     const jetzt = E().flatMap(e => e.sterne.filter(hat).map(s => e.gebiet + s.text));
@@ -68,7 +68,8 @@ const Reise = (() => {
       E().forEach((x, i) => { const da = x === e, war = Spiel.flag('betreten_' + x.gebiet); if (da) f(204, 35 + i * 14, 150, 12, 'rgba(200,140,60,.35)'); h.text(war ? x.name : '???', 208, 38 + i * 14, 5.6, war ? dunkel : '#a8987a', 'left', false); for (let k = 0; k < x.sterne.length; k++) stern(322 + k * 12, 41 + i * 14, 4.2, hat(x.sterne[k])); });
       const n = gesamt(), schilde = Math.floor(n / 3);
       h.text(n + ' von ' + maximal() + ' Sternen', 278, 124, 6.5, dunkel, 'center', false);
-      h.text('Schilde im Finale: ' + schilde + (n < maximal() ? '  (nächster bei ' + (schilde + 1) * 3 + ')' : ''), 278, 134, 5, '#7a5a0a', 'center', false);
+      h.text('Schilde im Finale: ' + schilde + (n < maximal() ? '  (nächster bei ' + (schilde + 1) * 3 + ')' : ''), 278, 133, 5, '#7a5a0a', 'center', false);
+      { const n = Kobold.anzahl(); h.text('Zurückgeholte Beute: ' + n + '/6', 278, 139.5, 4.6, n ? '#2a7a4a' : '#a8987a', 'center', false); }
       ['Durch den Riss: ' + e.weiter, 'Noch hierbleiben'].forEach((s, i) => { const an = c.sel === i; h.panel(206, 146 + i * 18, 146, 15, an ? '#ffd24a' : '#a88a5a', an ? '#5a3a8a' : '#8a7050'); h.text((an ? '▸ ' : '') + s, 279, 150.5 + i * 18, 5.8, '#ffffff', 'center', false); });
     },
   });

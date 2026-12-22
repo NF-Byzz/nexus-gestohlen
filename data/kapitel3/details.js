@@ -135,7 +135,13 @@ DATA.dialoge.k3_gastwirt = { start: [{ s: 'gastwirt', t: [
   'Willkommen, Freunde! Am Feuer ist noch Platz. Am Tisch von Timo auch. Da ist immer Platz.',
   'Der Hai auf der Bühne nimmt Musikwünsche an. Achtmal am Abend den Zug-Song. ACHTMAL.',
   'Die Regel hier: Wer am Katapult spielt, zahlt die nächste Runde.',
-  'Bier? Für dich gibt es Traubensaft. Du öffnest heute noch Packs.' ] }] };
+  'Bier? Für dich gibt es Traubensaft. Du öffnest heute noch Packs.' ],
+  wahl: [{ t: 'KARTENCHAOS! (verrückte Regel)', go: 'chaos' }, { t: 'Was ist Kartenchaos?', go: 'erklaer' }, { t: 'Nur gucken.', go: 'tschuess' }] }],
+  erklaer: [{ s: 'gastwirt', t: 'Jede Runde gilt eine andere verrückte Regel. Mal kostet alles nur 1 Mana, mal wird jeder Gefallene ein Huhn. Ein Sieg bringt 400 Staub, jeder dritte eine GOLDENE Legendary!', wahl: [{ t: 'Her damit!', go: 'chaos' }, { t: 'Später.', go: 'tschuess' }] }],
+  chaos: [{ aktion: 'kartenduell', duell: 'chaos', sieg: 'k3_chaos_sieg', niederlage: 'k3_chaos_niederlage' }],
+  tschuess: [{ s: 'gastwirt', t: 'Dann setz dich. Und Finger weg vom Katapult.' }] };
+DATA.dialoge.k3_chaos_sieg = { start: [{ s: 'gastwirt', t: ['Ha! Das Dach steht noch und du hast gewonnen! Nächstes Mal gilt eine andere Regel.', 'Gewonnen! Und es ist nur EIN Stuhl kaputt!'] }] };
+DATA.dialoge.k3_chaos_niederlage = { start: [{ s: 'gastwirt', t: ['Das Chaos gewinnt immer. Meistens. Noch eine Runde? Andere Regel!', 'Verloren, aber mit Stil. Der Stuhl geht auf mich.'] }] };
 
 // Die Streamer-Parodien, näher am Vorbild
 DATA.npcs.krippenparian.barks = ['Hey Leute, Krippenparian hier.', 'Nie Glück. Wirklich NIE.', 'Heute: Arena. Wie gestern. Wie morgen.', '*nippt an reduziertem Orangensaft*'];
