@@ -207,9 +207,8 @@ const UI = (() => {
       text('▸ ' + q.titel, 6, 14, 6, '#ffffff');
       umbrechen(q.schritt, 170, 5.5).forEach((z, i) => text(z, 12, 22 + i * 7, 5.5, '#d8d0f0'));
     }
-    const f = Spiel.figurDef().faehigkeit;
     const s = Welt.spieler;
-    text('[Q] ' + f.name, 378, 4, 6, s.cd > 0 ? '#8a8a9a' : '#ffffff', 'right');
+    text('[Q] ' + Kraefte.name(), 378, 4, 6, s.cd > 0 ? '#8a8a9a' : '#ffffff', 'right');
     if (s.cd > 0) {
       M.fillStyle = 'rgba(255,255,255,.2)'; M.fillRect(X(330), Y(13), 48 * S, 2 * S);
       M.fillStyle = GOLD; M.fillRect(X(330), Y(13), 48 * S * (1 - s.cd / s.cdMax), 2 * S);
@@ -602,8 +601,10 @@ const UI = (() => {
       bild(img, 0, 0, img.width, img.height, x + bw / 2 - 27, y + 6 + (a ? Math.sin(t * 6) * 1 : 0), 54, 78);
       text(f.name, x + bw / 2, y + 88, 8, a ? GOLD : '#ffffff', 'center');
       text(f.rolle, x + bw / 2, y + 98, 5.5, '#b8e0ff', 'center');
-      umbrechen(f.info, bw - 10, 4.8).slice(0, 5).forEach((z, k) => text(z, x + 5, y + 108 + k * 6, 4.8, '#d8d0f0', 'left', false));
-      text('[Q] ' + f.faehigkeit.name, x + bw / 2, y + 140, 5, a ? GOLD : '#9a8aba', 'center', false);
+      umbrechen(f.info, bw - 8, 4).slice(0, 4).forEach((z, k) => text(z, x + 4, y + 105 + k * 5, 4, '#d8d0f0', 'left', false));
+      const kr = Kraefte.def(id);   // je Kapitel eine andere Fähigkeit
+      text('[Q] ' + kr.name, x + bw / 2, y + 126, 5, a ? GOLD : '#9a8aba', 'center', false);
+      umbrechen(kr.info, bw - 8, 4.4).slice(0, 3).forEach((z, k) => text(z, x + bw / 2, y + 133 + k * 5.4, 4.4, a ? '#ffe8a8' : '#8a7aa8', 'center', false));
     });
     text('A/D wählen · E bestätigen · Esc zurück', 192, 194, 5.5, 'rgba(255,255,255,.6)', 'center');
   }

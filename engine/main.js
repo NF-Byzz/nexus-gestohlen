@@ -329,7 +329,7 @@ const Spiel = {
       case 'ende': UI.endeUpdate(dt); break;
       case 'spiel':
         Spiel.stats.spielzeit = (Spiel.stats.spielzeit || 0) + dt;
-        UI.update(dt); Reise.update(dt);
+        UI.update(dt); Reise.update(dt); Kraefte.update(dt, Dialog.aktiv || !!UI.overlay || !!Spiel.zr || !!Spiel.fade || Regie.aktiv);
         if (Regie.update(dt, Dialog.aktiv)) break;   // Boss-Vorstellung oder Trefferstopp
         if (Spiel.zr) { Spiel.updateZeitreise(dt); Welt.update(dt, true); break; }
         if (Spiel.fade) { Spiel.updateFade(dt); Welt.update(dt, true); break; }
@@ -398,7 +398,7 @@ const Spiel = {
 
   function render() {
     G.imageSmoothingEnabled = false;
-    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Finale.malWelt(G); Kobold.malWelt(G); Welt.malEffekte(G); Regie.malWelt(G); }
+    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Finale.malWelt(G); Kraefte.malWelt(G); Kobold.malWelt(G); Welt.malEffekte(G); Regie.malWelt(G); }
     else Welt.malKulisse(G, zeit);
     if (Spiel.zr) malZeitstrudel(Spiel.zr);
 

@@ -69,6 +69,11 @@ const Eskorte = (() => {
     if (ref.hp <= 0) { Welt.effekt('staub', ref.x, ref.y); Sound.sfx('rumms'); }
   }
 
+  // Flächenschaden (z. B. Patzes Böller)
+  function umkreis(x, y, radius, n) {
+    if (!st) return; const B = st.brueder && !st.brueder.besiegt ? [st.brueder.ninja, st.brueder.bogen].map(b => ({ b, y: b.y || boden() })) : [];
+    for (const q of st.drohnen.map(b => ({ b, y: b.y })).concat(B)) if (q.b.hp > 0 && Math.hypot(q.b.x - x, q.y - y) < radius + 8) schaden(q.b, n);
+  }
   function ultimate() {
     const fig = Spiel.figur, u = (cfg().ults || {})[fig] || { name: 'Ultimate', ruf: 'ULTIMATE!' };
     st.ult = 0; st.ultBenutzt++;
@@ -404,5 +409,5 @@ const Eskorte = (() => {
   UI.registriere('potg', { start: potgStart, update: potgUpdate, mal: potgMal });
 
   const musik = () => aktiv() && st && st.brueder && !st.brueder.besiegt ? (st.brueder.wut ? 'brueder_wut' : 'brueder') : null;
-  return { update, malWelt, malHUD, aktiv, musik, get stats() { return st && st.stats; }, get zustand() { return st; } };
+  return { umkreis, update, malWelt, malHUD, aktiv, musik, get stats() { return st && st.stats; }, get zustand() { return st; } };
 })();

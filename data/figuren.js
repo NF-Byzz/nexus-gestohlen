@@ -10,7 +10,7 @@ window.DATA = window.DATA || {};
 // Frisuren/Extras (kombinierbar, werden der Reihe nach drübergelegt):
 //   'kurz', 'stachelig', 'lang', 'ohren', 'headset', 'muetze', 'brille',
 //   'weihnachtsmuetze'
-// Fähigkeit-Typen (Taste Q): 'decaf', 'bloodlust', 'attach', 'dash'
+// Fähigkeit-Typen (Taste Q, nur Kapitel 1): 'decaf', 'bloodlust', 'attach', 'dash'. Kapitel 2 und 3: data/kraefte.js
 
 DATA.figuren = {
   david: {

@@ -193,7 +193,11 @@ const Finale = (() => {
     // Treffer: oben neben dem Gott E drücken
     const nah = Math.abs(s.x - G.x) < c.trefferReichweite && Math.abs((s.y - 12) - G.y) < 30;
     f.nah = nah;
-    if (nah && Input.pressed('act') && G.trefferT <= 0) treffer();
+    f.reitT = f.reitet ? 0.7 : Math.max(0, (f.reitT || 0) - dt);   // kurz nach dem Absprung zählt es noch
+    if (nah && Input.pressed('act') && G.trefferT <= 0) {
+      if (f.reitT > 0) treffer();
+      else { G.trefferT = 0.4; Sound.sfx('daneben'); UI.toast('Netter Versuch! Aber ohne Rakete fehlt der Wumms.', '#ff9a9a'); }
+    }
 
     // Countdown
     if (f.countdown) {

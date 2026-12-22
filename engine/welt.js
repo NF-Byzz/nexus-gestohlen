@@ -340,8 +340,9 @@ const Welt = (() => {
   function faehigkeit() {
     const s = spieler;
     if (s.cd > 0) return;
-    const f = Spiel.figurDef().faehigkeit;
+    const f = Kraefte.def();   // Kapitel 2 und 3 haben eigene Fähigkeiten
     switch (f.typ) {
+      default: s.cd = s.cdMax = Kraefte.benutze(f); break;
       case 'decaf':
         UI.blase(s, zufall(DATA.texte.decaf));
         Spiel.zaehle('decafs');
@@ -408,12 +409,12 @@ const Welt = (() => {
     }
     if (s.schlaeft) dir = 0;
 
-    const tempo = PHYSIK.laufen * (s.bloodlustT > 0 ? 1.7 : 1) * (s.tempoFaktor || 1);   // tempoFaktor: z. B. Reittier
+    const tempo = PHYSIK.laufen * (s.bloodlustT > 0 ? 1.7 : 1) * (s.tempoFaktor || 1) * Kraefte.tempo();   // tempoFaktor: z. B. Reittier
     if (s.dashT > 0) {
       s.dashT -= dt;
       s.vx = s.blick * PHYSIK.dash;
       s.vy = 0;
-    } else {
+    } else if (!Kraefte.bewegung(dt, dir, blockiert)) {
       const zielV = dir * tempo;
       s.vx += (zielV - s.vx) * Math.min(1, dt * (s.amBoden ? 18 : 8));
       if (Math.abs(s.vx) < 1 && dir === 0) s.vx = 0;
@@ -424,14 +425,14 @@ const Welt = (() => {
     // Springen mit „Coyote Time“ und Sprung-Puffer
     if (springt) s.sprungPuffer = 0.12; else s.sprungPuffer -= dt;
     s.coyote = s.amBoden ? 0.1 : s.coyote - dt;
-    if (s.sprungPuffer > 0 && s.coyote > 0 && !s.schlaeft) {
-      s.vy = -PHYSIK.sprung * (s.sprungFaktor || 1); s.sprungPuffer = 0; s.coyote = 0;   // sprungFaktor: z. B. Nerf im Finale
+    if (s.sprungPuffer > 0 && s.coyote > 0 && !s.schlaeft && !(s.traumT > 0)) {
+      s.vy = -PHYSIK.sprung * (s.sprungFaktor || 1) * Kraefte.sprung(); s.sprungPuffer = 0; s.coyote = 0;   // sprungFaktor: z. B. Nerf im Finale
       Sound.sfx('sprung');
     }
-    if (!Input.held('jump') && s.vy < -110 && s.dashT <= 0) s.vy = -110; // kurzer Tastendruck = kleiner Sprung
+    if (!Input.held('jump') && s.vy < -110 && s.dashT <= 0 && !s.freiFlug) s.vy = -110; // kurzer Tastendruck = kleiner Sprung
 
     const fallV = s.vy, warOben = !s.amBoden;
-    bewegen(dt);
+    bewegen(dt); Kraefte.danach();
     s.landT = Math.max(0, (s.landT || 0) - dt);
     if (thema().lebendig) {   // Staub beim Landen und beim Laufen
       if (warOben && s.amBoden && fallV > 160) { s.landT = 0.1; effekt('staub', s.x, s.y); }
@@ -940,9 +941,9 @@ const Welt = (() => {
   function malSpieler(g) {
     const s = spieler;
     if (s.attached) return;
-    if (s.unverwundbar > 0 && Math.floor(zeit * 16) % 2) return;   // Blinken nach Treffer
+    if (s.unverwundbar > 0 && !(s.traumT > 0) && !(s.schildT > 0) && Math.floor(zeit * 16) % 2) return;   // Blinken nach Treffer
     const frames = Sprites.figur(Spiel.figur, Spiel.figurDef());
-    if (s.schlaeft) {
+    if (s.schlaeft || s.traumT > 0) {
       const img = frames.idle.r;
       g.save();
       g.translate(Math.round(s.x), Math.round(s.y - 9));
@@ -1730,7 +1731,7 @@ const Welt = (() => {
     get gebietId() { return gebietId; },
     get kamX() { return kamX; },
     bodenPixel: tx => bodenZeile(tx) * T,
-    kachel, istFest, setzeKachel,
+    kachel, istFest, setzeKachel, frei: (x, y) => !kollidiert(x, y),
     get breite() { return B; }, get hoehe() { return H; },
     setzePlattformen: liste => { dynPlattformen = liste || []; },
     get objekte() { return objekte; },
