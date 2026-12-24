@@ -12,9 +12,21 @@ const Konzert = (() => {
   const geschafft = () => Object.values(Spiel.stats.konzert || {}).filter(s => s.s > 0).length;
   let k = null, radioNr = 0;
 
+  // Quelle: eigene MP3 auf diesem Rechner, sonst das offizielle Video, sonst die eingebaute Melodie
+  const eigen = id => !!(DATA.eigeneLieder || {})[id] && !Sound.fehlt(DATA.musik['lied_' + id].datei);
+  const perVideo = id => !eigen(id) && Leinwand.geht(id) && DATA.offiziell[id].versatz != null;
+  // Hörverzögerung (z. B. Bluetooth): lernt aus deinen Treffern
+  let ohr = 0, fehler = []; try { ohr = +localStorage.getItem('nexusGestohlen_versatz') || 0; } catch (e) { /* egal */ }
+  function lernen(d) {
+    fehler.push(d); if (fehler.length < 8) return;
+    const m = fehler.slice().sort((a, b) => a - b)[4]; fehler = []; if (Math.abs(m) < 0.012) return;
+    ohr = Math.max(-0.25, Math.min(0.25, ohr + m * 0.5)); try { localStorage.setItem('nexusGestohlen_versatz', ohr.toFixed(3)); } catch (e) { /* egal */ }
+  }
+
   // ---------- Noten ----------
   function notenplan(id, stufe) {
     const eig = (DATA.eigeneLieder || {})[id], m = DATA.musik['lied_' + id]; let roh = [];
+    if (perVideo(id)) roh = DATA.takte[id].map(([t, s, w]) => ({ t: t + DATA.offiziell[id].versatz, s, w })); else
     if (eig && !Sound.fehlt(m.datei)) roh = eig.takte.map(([t, s, w]) => ({ t, s, w }));
     else {   // aus der Melodiestimme des 8-Bit-Liedes, wiederholt bis zum Ende
       const n = m.stimmen[0].noten.trim().split(/\s+/).map(q => q.split(':')), HT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }; let t = 0, alt = null, s = 1;
@@ -35,8 +47,8 @@ const Konzert = (() => {
   // ---------- Ablauf ----------
   function start() { k = { phase: 'wahl', sel: Math.max(0, DATA.lieder.findIndex(l => 'lied_' + l.id === Spiel.jukebox)), stufe: 1, t: 0, fx: [], rufe: [] }; }
   function los() {
-    const l = DATA.lieder[k.sel], st = C().stufen[k.stufe];
-    Object.assign(k, { phase: 'spiel', lied: l, st, t: -3, noten: notenplan(l.id, st), punkte: 0, wert: 0, kombo: 0, maxKombo: 0, laune: 55, power: 0, powerT: 0, druck: [0, 0, 0, 0], fx: [], rufe: [], perfekt: 0, gut: 0, weg: 0, timo: null, timoT: 22, spielt: false, wort: null });
+    const l = DATA.lieder[k.sel], st = C().stufen[k.stufe], film = perVideo(l.id); fehler = [];
+    Object.assign(k, { phase: 'spiel', film, nr: (k.nr || 0) + 1, lied: l, st, t: -3, noten: notenplan(l.id, st), punkte: 0, wert: 0, kombo: 0, maxKombo: 0, laune: 55, power: 0, powerT: 0, druck: [0, 0, 0, 0], fx: [], rufe: [], perfekt: 0, gut: 0, weg: 0, timo: null, timoT: 22, spielt: false, wort: null });
     Sound.sfx('glocke');
   }
   const mal = () => Math.min(4, 1 + Math.floor(k.kombo / 10)) * (k.powerT > 0 ? 2 : 1);
@@ -81,9 +93,13 @@ const Konzert = (() => {
     }
     if (Input.pressed('pause')) { k.phase = 'wahl'; k.t = 0; k.spielt = false; return; }
     // Uhr: läuft selbst und gleicht sich an die Musik an
-    const vor = k.t; k.t += dt;
+    const vor = k.t;
+    if (k.film && !Leinwand.geht(k.lied.id)) return los();                     // Video gesperrt: mit der Melodie neu starten
+    const film = k.film ? Leinwand.position() : null; k.warten = k.film && film == null; if (k.warten) return;   // lädt, Werbung oder pausiert
+    if (k.film && !k.spielt) { k.spielt = true; k.t = film - ohr; }
+    k.t += dt;
     if (k.t >= 0 && !k.spielt) { k.spielt = true; k.t = 0; Sound.neustart('lied_' + k.lied.id); }
-    const pos = k.spielt ? Sound.position() : null;
+    const roh = !k.spielt ? null : k.film ? film : Sound.position(), pos = roh == null ? null : roh - ohr;
     if (pos != null && pos > 0.05) {
       const d = pos - k.t;
       if (Math.abs(d) > 1) { k.t = pos; for (const n of k.noten) if (!n.weg && n.t < pos - 0.2) n.weg = true; }   // Tab war im Hintergrund: nicht bestrafen
@@ -94,7 +110,7 @@ const Konzert = (() => {
     for (let s = 0; s < 4; s++) {
       k.druck[s] = Math.max(0, k.druck[s] - dt * 6); if (!tasten[s] || !k.spielt) continue;
       k.druck[s] = 1; const n = k.noten.find(q => !q.weg && q.s === s && Math.abs(q.t - k.t) < 0.15);
-      if (n) getroffen(n, Math.abs(n.t - k.t)); else if (k.noten.some(q => !q.weg && Math.abs(q.t - k.t) < 0.3)) { k.laune = Math.max(1, k.laune - 1); wort('SCHIEF', '#c8a0a0', s); }
+      if (n) { lernen(k.t - n.t); getroffen(n, Math.abs(n.t - k.t)); } else if (k.noten.some(q => !q.weg && Math.abs(q.t - k.t) < 0.3)) { k.laune = Math.max(1, k.laune - 1); wort('SCHIEF', '#c8a0a0', s); }
     }
     if (Input.pressed('ability') && k.power >= 100) { k.power = 0; k.powerT = 9; Sound.sfx('legendaer'); UI.wackeln(6); wort(C().power, '#7ad8ff', 1.5); ruf(C().jubel); }
     k.powerT = Math.max(0, k.powerT - dt);
@@ -130,7 +146,7 @@ const Konzert = (() => {
     h.text('◂ ' + st.name + ' ▸', 311, 104, 7.5, '#7ad8ff', 'center'); h.umbrechen(st.info, 114, 5).forEach((z, i) => h.text(z, 311, 116 + i * 6.5, 5, '#d8e8ff', 'center', false));
     h.text('Rekord: ' + ((stand()[l.id] || {}).p || 0), 311, 136, 5.6, '#ffffff', 'center', false); h.text('Sterne: ' + sterne() + '/' + DATA.lieder.length * 3, 311, 145, 5.6, h.GOLD, 'center', false);
     h.text(geschafft() >= C().tourAb ? 'Der Hai hilft dir im Finale!' : geschafft() + '/' + C().tourAb + ' Lieder bis zur Finale-Hilfe', 311, 156, 4.8, '#9aff9a', 'center', false);
-    h.text('W/S Lied · A/D Schwierigkeit · E Auftritt · Esc zurück', 192, 180, 6, '#ffffff', 'center'); h.text('Im Lied: Pfeile oder A S W D, wenn die Note die Linie trifft. Goldene Nudeln laden den HAI-ALARM (Q).', 192, 192, 4.8, '#c8b8d8', 'center', false);
+    h.text('W/S Lied · A/D Schwierigkeit · E Auftritt · Esc zurück', 192, 180, 6, '#ffffff', 'center'); h.text('Im Lied: Pfeile oder A S W D, wenn die Note die Linie trifft. Goldene Nudeln laden den HAI-ALARM (Q).', 192, 190, 4.8, '#c8b8d8', 'center', false); h.text('Musik: Bard Shark · bardshark.bandcamp.com' + (perVideo(l.id) ? ' · Video über YouTube' : ''), 192, 199, 4.4, '#9a8aaa', 'center', false);
   }
   function malNote(n) {
     const p = 1 - (n.t - k.t) / k.st.vorlauf; if (p < 0) return; const y = OBEN + (ZIEL - OBEN) * p, x = X0 + n.s * SB;
@@ -141,7 +157,7 @@ const Konzert = (() => {
   function malSpiel() {
     const h = UI.h, t = performance.now() / 1000, wild = k.powerT > 0; buehne(t, wild);
     const hop = Math.abs(Math.sin(t * 5.2)) * (wild ? 10 : 3);
-    Regie.malBild('bardenhai', 62, 76 - hop, 58, 72); Regie.malBild(Spiel.figur, 264, 80 - Math.abs(Math.sin(t * 5.2 + 0.6)) * (wild ? 10 : 3), 56, 68, true); f(120, 104 - hop, 2, 10, '#c8c8d0'); f(119, 101 - hop, 4, 4, '#3a3a44');
+    const hx = k.film ? 262 : 62; Regie.malBild('bardenhai', hx, 76 - hop, 58, 72); Regie.malBild(Spiel.figur, k.film ? 324 : 264, 80 - Math.abs(Math.sin(t * 5.2 + 0.6)) * (wild ? 10 : 3), 56, 68, true); f(hx + 58, 104 - hop, 2, 10, '#c8c8d0'); f(hx + 57, 101 - hop, 4, 4, '#3a3a44');
     if (k.lied.id.includes('chugga')) { const lx = (t * 40) % 440 - 30; f(lx, 143, 22, 7, '#6ab4e8'); f(lx, 136, 9, 8, '#4a8ac8'); f(lx + 15, 138, 3, 5, '#2a4a6a'); f(lx + 14 - (t * 20) % 8, 132 - (t * 9) % 6, 4, 4, 'rgba(255,255,255,.7)'); }
     f(X0 - 3, 0, SB * 4 + 6, 208, wild ? 'rgba(10,40,70,.9)' : 'rgba(14,6,24,.88)');
     for (let s = 0; s < 4; s++) { f(X0 + s * SB, 0, 1, 208, 'rgba(255,255,255,.12)'); if (k.druck[s] > 0) f(X0 + s * SB, 60, SB, ZIEL - 60, `rgba(255,255,255,${k.druck[s] * 0.14})`); const g = k.druck[s] * 2; f(X0 + s * SB + 2 - g, ZIEL - 8 - g, SB - 4 + g * 2, 16 + g * 2, FARBE[s]); f(X0 + s * SB + 3.5 - g, ZIEL - 6.5 - g, SB - 7 + g * 2, 13 + g * 2, '#1a0c20'); pfeil(s, X0 + s * SB + SB / 2, ZIEL, FARBE[s]); }
@@ -155,7 +171,8 @@ const Konzert = (() => {
     if (k.wort) { const w = k.wort, breit = w.s === 1.5; h.text(w.text, breit ? 192 : X0 + w.s * SB + SB / 2, (breit ? 84 : 148) - w.t * 14, breit ? 8.5 : 5, w.farbe, 'center'); }
     for (const q of k.rufe) { const b = h.breite(q.text, 5) + 8; h.panel(Math.min(380 - b, q.x), 154 - q.t * 3, b, 11, '#1a1020', '#fff6e0'); h.text(q.text, Math.min(380 - b, q.x) + 4, 157 - q.t * 3, 5, '#1a1020', 'left', false); }
     if (k.timo) { Regie.malBild('timo', k.timo.x - 35, 58 + Math.abs(Math.sin(t * 7)) * 3, 70, 84); const b = h.breite(k.timo.text, 5.5) + 10, bx = Math.max(4, Math.min(380 - b, k.timo.x - b / 2)); h.panel(bx, 46, b, 12, '#1a1020', '#fff6e0'); h.text(k.timo.text, bx + 5, 49, 5.5, '#1a1020', 'left', false); }
-    if (k.t < 0) h.text(String(Math.ceil(-k.t)), 192, 76, 30, '#ffffff', 'center');
+    if (k.film && k.warten) h.text(k.spielt ? 'PAUSE' : 'GLEICH GEHT\'S LOS ...', 192, 84, k.spielt ? 14 : 8, '#ffffff', 'center');
+    else if (k.t < 0) h.text(String(Math.ceil(-k.t)), 192, 76, 30, '#ffffff', 'center');
   }
   function malFertig() {
     const h = UI.h, t = performance.now() / 1000; buehne(t, k.sterne === 3); publikum(t, k.buh ? 10 : 40 + k.sterne * 20);
@@ -172,9 +189,16 @@ const Konzert = (() => {
   const radio = () => DATA.eigeneLieder && !Spiel.jukebox ? 'lied_' + DATA.lieder[radioNr % DATA.lieder.length].id : null;
   function musik() {
     if (UI.overlay !== 'konzert' || !k) return null;
+    if (k.phase === 'wahl' && !eigen(DATA.lieder[k.sel].id)) return 'taverne';
     return k.phase === 'spiel' ? (k.spielt ? 'lied_' + k.lied.id : 'stille') : k.phase === 'wahl' ? 'lied_' + DATA.lieder[k.sel].id : 'taverne';
   }
   function klang() { const neu = DATA.liedKlang === '8bit' ? 'original' : '8bit'; DATA.setzeLiedKlang(neu); Sound.neustart(null); UI.toast('Klang der Lieder: ' + (neu === '8bit' ? '8-BIT' : 'ORIGINAL'), '#7ad8ff'); }
-  return { musik, radio, naechstes: () => { radioNr++; }, klang, sterne, geschafft, get zustand() { return k; } };
+  // Welches Video gerade auf der Leinwand laufen soll (null = keins)
+  function video() {
+    if (Spiel.szene !== 'spiel' || Spiel.gebietId !== 'k3_taverne' || Spiel.fade || Spiel.zr) return null;
+    if (UI.overlay === 'konzert') return k && k.phase === 'spiel' && k.film ? { id: k.lied.id, ort: 'konzert', nr: k.nr } : null;
+    const id = (Spiel.jukebox || '').replace('lied_', ''); return !UI.overlay && !Regie.aktiv && id !== 'taverne' && id && !eigen(id) && Leinwand.geht(id) ? { id, ort: 'taverne', nr: 0 } : null;
+  }
+  return { video, musik, radio, naechstes: () => { radioNr++; }, klang, sterne, geschafft, get zustand() { return k; } };
 })();
 window.Konzert = Konzert;

@@ -25,6 +25,20 @@ DATA.konzert = {
   helfer: { name: 'der Barden-Hai', bild: 'bardenhai', farbe: '#7ad8ff', titel: 'BARDEN-HAI: „ZUGABE!“', spruch: '♪ Dieser Nerf ist viel zu laut! ♪', tut: 'stille', wirkung: 'Der Gott muss mitwippen. Er kann nicht anders.' },
 };
 
+// Offizielle Videos auf dem Kanal von Bard Shark (engine/leinwand.js).
+// versatz: Sekunden, die das Video gegenüber den Zeiten in takte.js später dran ist.
+// null = noch nicht abgeglichen: dann läuft das Video nur in der Taverne, nicht im Konzert
+DATA.offiziell = {
+  chugga1: { yt: 'QEFMuInCP8w', versatz: null },
+  jeeves: { yt: '5fROXR-Qtbo', versatz: null },
+  thrall: { yt: 't8OYDQJwRQ4', versatz: null },
+  chugga2: { yt: 'wFfVDzuiWhY', versatz: null },
+  naxx: { yt: 'YwgPuxSECBU', versatz: null },
+  feuer: { yt: 'dCYR4JfMKMU', versatz: null },
+  gnome: { yt: 'uWlwSHVBsns', versatz: null },
+  azeroth: { yt: 'sx2VVLCukQM', versatz: null },
+};
+
 // Klang: 'original' oder '8bit' (nur wenn die eigenen MP3s da sind)
 DATA.liedKlang = (() => { try { return localStorage.getItem('nexusGestohlen_liedklang') || 'original'; } catch (e) { return 'original'; } })();
 DATA.setzeLiedKlang = k => {
@@ -37,7 +51,7 @@ DATA.setzeLiedKlang(DATA.liedKlang);
 (() => {
   const D = DATA.dialoge.k3_bardenhai, eigene = !!DATA.eigeneLieder;
   D.lieder = D.start;
-  D.lieder[0].t = 'Welches soll es sein?';
+  D.lieder[0].t = 'Welches soll es sein?' + (eigene ? '' : ' (Die Videos kommen von YouTube.)');
   D.start = [{ s: 'bardenhai', t: 'Die Nudelfüßler! Mein zweiter Sänger hat Halsweh. Willst du mit mir auf die Bühne?', wahl: [
     { t: '★ Auftritt spielen (Rhythmus-Spiel)', go: 'auftritt' }, { t: '♪ Lied wünschen', go: 'lieder' },
     ...(eigene ? [{ t: 'Klang umschalten: Original / 8-Bit', go: 'klang' }] : []), { t: 'Später vielleicht', go: 'spaeter' }] }];

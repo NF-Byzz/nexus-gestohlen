@@ -309,6 +309,7 @@ const Spiel = {
   // Welche Musik gerade laufen soll
   function musikWaehlen() {
     const sz = Spiel.szene;
+    const video = Konzert.video(); Leinwand.zeige(video); if (video && Leinwand.aktiv) return Sound.musik('stille');   // Ton kommt vom Video
     if (sz === 'titel' || sz === 'auswahl' || sz === 'ende') return Sound.musik('titel');
     if (BossKampf.aktiv) return Sound.musik(BossKampf.felix ? 'felix' : (BossKampf.cfg.musik || 'boss'));
     // Kämpfe in Kapitel 3 wählen ihre Musik selbst und wechseln sie mit der Phase

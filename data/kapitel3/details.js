@@ -7,6 +7,8 @@
 //  Die Zeichnungen dazu stehen in engine/kulisse.js.
 // =====================================================================
 window.DATA = window.DATA || {};
+// Seite mit ?online öffnen = so tun, als gäbe es keine eigenen MP3s (wie auf der Webseite)
+if (/[?&]online\b/.test(location.search)) { delete DATA.lieder8bit; delete DATA.eigeneLieder; }
 (() => {
 
 DATA.npcs.gastwirt = { name: 'Der Gastwirt', vorlage: 'mensch', frisur: ['bart'],
