@@ -159,6 +159,7 @@ const Konzert = (() => {
     const hop = Math.abs(Math.sin(t * 5.2)) * (wild ? 10 : 3);
     const hx = k.film ? 262 : 62; Regie.malBild('bardenhai', hx, 76 - hop, 58, 72); Regie.malBild(Spiel.figur, k.film ? 324 : 264, 80 - Math.abs(Math.sin(t * 5.2 + 0.6)) * (wild ? 10 : 3), 56, 68, true); f(hx + 58, 104 - hop, 2, 10, '#c8c8d0'); f(hx + 57, 101 - hop, 4, 4, '#3a3a44');
     if (k.lied.id.includes('chugga')) { const lx = (t * 40) % 440 - 30; f(lx, 143, 22, 7, '#6ab4e8'); f(lx, 136, 9, 8, '#4a8ac8'); f(lx + 15, 138, 3, 5, '#2a4a6a'); f(lx + 14 - (t * 20) % 8, 132 - (t * 9) % 6, 4, 4, 'rgba(255,255,255,.7)'); }
+    if (k.film && Leinwand.flaeche()) for (const q of [22, 100]) { f(q, 130, 5, 32, '#150b08'); f(q + 1, 130, 3, 31, '#8a5c34'); f(q - 4, 159, 13, 4, '#150b08'); f(q - 3, 159, 11, 3, '#5a3420'); }   // Pfosten der Leinwand
     f(X0 - 3, 0, SB * 4 + 6, 208, wild ? 'rgba(10,40,70,.9)' : 'rgba(14,6,24,.88)');
     for (let s = 0; s < 4; s++) { f(X0 + s * SB, 0, 1, 208, 'rgba(255,255,255,.12)'); if (k.druck[s] > 0) f(X0 + s * SB, 60, SB, ZIEL - 60, `rgba(255,255,255,${k.druck[s] * 0.14})`); const g = k.druck[s] * 2; f(X0 + s * SB + 2 - g, ZIEL - 8 - g, SB - 4 + g * 2, 16 + g * 2, FARBE[s]); f(X0 + s * SB + 3.5 - g, ZIEL - 6.5 - g, SB - 7 + g * 2, 13 + g * 2, '#1a0c20'); pfeil(s, X0 + s * SB + SB / 2, ZIEL, FARBE[s]); }
     for (const n of k.noten) if (!n.weg && n.t < k.t + k.st.vorlauf) malNote(n);

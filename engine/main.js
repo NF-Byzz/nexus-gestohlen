@@ -403,7 +403,7 @@ const Spiel = {
 
   function render() {
     G.imageSmoothingEnabled = false;
-    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Finale.malWelt(G); Kraefte.malWelt(G); Kobold.malWelt(G); Welt.malEffekte(G); Regie.malWelt(G); }
+    if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Finale.malWelt(G); Kraefte.malWelt(G); Kobold.malWelt(G); Leinwand.malWelt(G); Welt.malEffekte(G); Regie.malWelt(G); }
     else Welt.malKulisse(G, zeit);
     if (Spiel.zr) malZeitstrudel(Spiel.zr);
 

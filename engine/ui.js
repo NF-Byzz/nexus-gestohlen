@@ -171,24 +171,27 @@ const UI = (() => {
       const w = Math.max(...zeilen.map(z => breite(z, sz))) + 8;
       const h = zeilen.length * 7 + 5;
       let bx = Math.max(2, Math.min(Welt.VW - w - 2, p.x - w / 2));
-      const by = Math.max(2, p.y - h - 4);
+      let by = Math.max(2, p.y - h - 4);
+      const lw = Leinwand.flaeche(), drunter = lw && bx < lw.x1 && bx + w > lw.x0 && by < lw.y1 && by + h + 4 > lw.y0;   // hinter der Leinwand? Dann unter die Füße
+      if (drunter) by = Math.min(206 - h, p.y + 32);
       M.globalAlpha = Math.min(1, b.t * 3);
       M.fillStyle = '#150d1c'; M.fillRect(X(bx) - S * 0.75, Y(by) - S * 0.75, (w + 1.5) * S, (h + 1.5) * S);
       M.fillStyle = '#fff8e8'; M.fillRect(X(bx), Y(by), w * S, h * S);
       // Spitze
       M.fillStyle = '#fff8e8';
-      M.beginPath(); M.moveTo(X(p.x - 3), Y(by + h)); M.lineTo(X(p.x + 3), Y(by + h)); M.lineTo(X(p.x), Y(by + h + 4)); M.fill();
+      M.beginPath(); M.moveTo(X(p.x - 3), Y(drunter ? by : by + h)); M.lineTo(X(p.x + 3), Y(drunter ? by : by + h)); M.lineTo(X(p.x), Y(drunter ? by - 4 : by + h + 4)); M.fill();
       zeilen.forEach((z, i) => text(z, bx + 4, by + 3 + i * 7, sz, '#1a1020', 'left', false));
       M.globalAlpha = 1;
     }
   }
 
   function malToasts() {
+    const ty = Leinwand.flaeche() ? 142 : 80;   // Meldungen nicht hinter die Leinwand malen
     toasts.forEach((t, i) => {
       M.globalAlpha = Math.min(1, t.t * 2);
       const w = breite(t.text, 6) + 12;
-      panel(192 - w / 2, 80 + i * 14, w, 12, GOLD);
-      text(t.text, 192, 82.5 + i * 14, 6, t.farbe, 'center', false);
+      panel(192 - w / 2, ty + i * 14, w, 12, GOLD);
+      text(t.text, 192, ty + 2.5 + i * 14, 6, t.farbe, 'center', false);
       M.globalAlpha = 1;
     });
     if (gebietsTitel) {

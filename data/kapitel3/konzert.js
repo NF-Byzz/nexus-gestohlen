@@ -27,16 +27,16 @@ DATA.konzert = {
 
 // Offizielle Videos auf dem Kanal von Bard Shark (engine/leinwand.js).
 // versatz: Sekunden, die das Video gegenüber den Zeiten in takte.js später dran ist.
-// null = noch nicht abgeglichen: dann läuft das Video nur in der Taverne, nicht im Konzert
+// 0 = geschätzt (nicht nach Gehör abgeglichen), null = im Konzert lieber die eingebaute Melodie
 DATA.offiziell = {
-  chugga1: { yt: 'QEFMuInCP8w', versatz: null },
-  jeeves: { yt: '5fROXR-Qtbo', versatz: null },
-  thrall: { yt: 't8OYDQJwRQ4', versatz: null },
-  chugga2: { yt: 'wFfVDzuiWhY', versatz: null },
-  naxx: { yt: 'YwgPuxSECBU', versatz: null },
-  feuer: { yt: 'dCYR4JfMKMU', versatz: null },
-  gnome: { yt: 'uWlwSHVBsns', versatz: null },
-  azeroth: { yt: 'sx2VVLCukQM', versatz: null },
+  chugga1: { yt: 'QEFMuInCP8w', versatz: 0 },
+  jeeves: { yt: '5fROXR-Qtbo', versatz: 0 },
+  thrall: { yt: 't8OYDQJwRQ4', versatz: 0 },
+  chugga2: { yt: 'wFfVDzuiWhY', versatz: 0 },
+  naxx: { yt: 'YwgPuxSECBU', versatz: 0 },
+  feuer: { yt: 'dCYR4JfMKMU', versatz: 0 },
+  gnome: { yt: 'uWlwSHVBsns', versatz: 0 },
+  azeroth: { yt: 'sx2VVLCukQM', versatz: 0 },
 };
 
 // Klang: 'original' oder '8bit' (nur wenn die eigenen MP3s da sind)
