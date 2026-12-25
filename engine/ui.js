@@ -150,7 +150,7 @@ const UI = (() => {
     blasen.push({ ziel, text: Spiel.text(txt), t: dauer });
   }
   const hatBlase = ziel => blasen.some(b => b.ziel === ziel);
-  function toast(txt, farbe = '#fff') { toasts.push({ text: txt, t: 3.2, farbe }); if (toasts.length > 4) toasts.shift(); }
+  function toast(txt, farbe = '#fff') { const da = toasts.find(o => o.text === txt); if (da) { da.t = 3.2; return; } toasts.push({ text: txt, t: 3.2, farbe }); if (toasts.length > 4) toasts.shift(); }
   function zeigeGebiet(name) { gebietsTitel = { name, t: 2.6 }; }
   function wackeln(st) { wackelT = 0.3; wackelStaerke = st; }
   function wackelOffset() { return wackelT > 0 ? Math.round((Math.random() - 0.5) * wackelStaerke) : 0; }
@@ -212,12 +212,13 @@ const UI = (() => {
       umbrechen(q.schritt, 170, 5.5).forEach((z, i) => text(z, 12, 22 + i * 7, 5.5, '#d8d0f0'));
     }
     const s = Welt.spieler;
-    text('[Q] ' + Kraefte.name(), 378, 4, 6, s.cd > 0 ? '#8a8a9a' : '#ffffff', 'right');
+    const qy = Finale.aktiv() ? 22 : 4;   // im Finale sitzt oben rechts die Leiste des Patch-Gotts
+    text('[Q] ' + Kraefte.name(), 378, qy, 6, s.cd > 0 ? '#8a8a9a' : '#ffffff', 'right');
     if (s.cd > 0) {
-      M.fillStyle = 'rgba(255,255,255,.2)'; M.fillRect(X(330), Y(13), 48 * S, 2 * S);
-      M.fillStyle = GOLD; M.fillRect(X(330), Y(13), 48 * S * (1 - s.cd / s.cdMax), 2 * S);
+      M.fillStyle = 'rgba(255,255,255,.2)'; M.fillRect(X(330), Y(qy + 9), 48 * S, 2 * S);
+      M.fillStyle = GOLD; M.fillRect(X(330), Y(qy + 9), 48 * S * (1 - s.cd / s.cdMax), 2 * S);
     }
-    text(Spiel.arcade ? 'M Ton · Esc Pause' : 'I Inventar · J Quests · M Ton · Esc Menü', 378, 199, 5, 'rgba(255,255,255,.45)', 'right', false);
+    if (!Input.finger) text(Spiel.arcade ? 'M Ton · Esc Pause' : 'I Inventar · J Quests · M Ton · Esc Menü', 378, 199, 5, 'rgba(255,255,255,.45)', 'right', false);
     if (Spiel.hatLP() && !Spiel.arcade) malRang();
 
     // Labels über Objekten (z. B. SHOP)
@@ -369,6 +370,7 @@ const UI = (() => {
     if (!c) return;
     // Box oben, damit die Figuren am Boden sichtbar bleiben
     const x = 8, y = 6, w = 368, h = 64;
+    feld(0, 0, 384, 208, () => { if (!c.wahl || c.n < c.text.length) Input.tippe('act'); });
     panel(x, y, w, h);
     let tx = x + 8;
     if (c.bild) {
@@ -404,6 +406,7 @@ const UI = (() => {
       c.wahl.forEach((o, i) => {
         const aktiv = i === c.sel;
         text((aktiv ? '▸ ' : '  ') + o.t, ox + 6, oy + 4 + i * 10, oz, aktiv ? GOLD : '#cfc6e8');
+        feld(ox, oy + 2 + i * 10, ow, 10, () => { c.sel = i; Input.tippe('act'); });
       });
     }
   }
@@ -490,8 +493,8 @@ const UI = (() => {
     M.fillStyle = 'rgba(0,0,0,.4)'; M.fillRect(X(0), Y(0), 384 * S, 208 * S);
     panel(117, 38, 150, 126, GOLD);
     text('PAUSE', 192, 44, 10, GOLD, 'center');
-    PAUSE_OPT.forEach((o, i) => malMenuZeile(o, i === overlaySel, 192, 64 + i * 15, 7, '#ffffff'));
-    text('W/S wählen · A/D Lautstärke · E bestätigen', 192, 155, 4.8, 'rgba(255,255,255,.5)', 'center', false);
+    PAUSE_OPT.forEach((o, i) => { malMenuZeile(o, i === overlaySel, 192, 64 + i * 15, 7, '#ffffff'); feld(117, 60 + i * 15, 150, 15, x => { overlaySel = i; Input.tippe(!REGLER.includes(o) ? 'act' : x < 192 ? 'left' : 'right'); }); });
+    text(Input.finger ? 'Antippen · Lautstärke: linke Hälfte leiser, rechte lauter' : 'W/S wählen · A/D Lautstärke · E bestätigen', 192, 155, 4.8, 'rgba(255,255,255,.5)', 'center', false);
   }
 
   // ---------------- Menüs mit Lautstärke-Reglern ----------------
@@ -549,6 +552,7 @@ const UI = (() => {
       const f = DATA.figuren[id], a = i === auswahlSel;
       const x = start + i * (bw + gap), y = 30;
       panel(x, y, bw, 150, a ? GOLD : '#5a4a7a', a ? 'rgba(50,30,80,.95)' : LILA);
+      feld(x, y, bw, 150, () => { if (auswahlSel === i) Input.tippe('act'); else { auswahlSel = i; Sound.sfx('klick'); } });
       const frames = Sprites.figur(id, f);
       const fr = a ? (Math.floor(t * 8) % 2 ? 'lauf1' : 'lauf2') : ((t + i) % 3 < 0.12 ? 'blink' : 'idle');
       const img = frames[fr].r;
@@ -561,7 +565,8 @@ const UI = (() => {
       umbrechen(kr.info, bw - 8, 4.4).slice(0, 3).forEach((z, k) => text(z, x + bw / 2, y + 133 + k * 5.4, 4.4, a ? '#ffe8a8' : '#8a7aa8', 'center', false));
     });
     if (!Titel.modus && Spiel.hatSpielstand()) text('Achtung: Ein neues Spiel überschreibt deinen Spielstand in diesem Kapitel.', 192, 185, 5.5, '#ff9a9a', 'center');
-    text('A/D wählen · E bestätigen · Esc zurück', 192, 194, 5.5, 'rgba(255,255,255,.6)', 'center');
+    feld(0, 186, 384, 22, () => Input.tippe('pause'));
+    text(Input.finger ? 'Figur antippen, noch mal antippen: los! · Hier: zurück' : 'A/D wählen · E bestätigen · Esc zurück', 192, 194, 5.5, 'rgba(255,255,255,.6)', 'center');
   }
 
   // Fortschritt in den Elo-Phasen als kurzer Text
@@ -626,7 +631,7 @@ const UI = (() => {
   // ---------------- Ende: Sieg + Post-Game-Lobby ----------------
   // Abspann: erst die persönliche Grußkarte, dann die Post-Game-Lobby
   let endeSeite = 'lobby';
-  function endeStart() { endeSeite = (DATA.gruesse && DATA.gruesse.aktiv) ? 'gruss' : 'lobby'; }
+  function endeStart() { toasts.length = 0; blasen.length = 0; endeSeite = (DATA.gruesse && DATA.gruesse.aktiv) ? 'gruss' : 'lobby'; }
   function endeUpdate() {
     if (!Input.pressed('act')) return;
     if (endeSeite === 'gruss') { endeSeite = 'lobby'; Sound.sfx('klick'); return; }
@@ -712,10 +717,25 @@ const UI = (() => {
   }
 
   // ---------------- Alles zeichnen ----------------
+  // ---------------- Antippen / Anklicken ----------------
+  // Beim Zeichnen meldet jedes Menü seine Felder an: feld(x, y, b, h, funktion). Das zuletzt angemeldete liegt oben.
+  let felder = [];
+  const feld = (x, y, w, h, f) => felder.push([x, y, w, h, f]);
+  window.addEventListener('pointerdown', e => {
+    if (e.target.id !== 'spiel') return;
+    const q = window.devicePixelRatio || 1, x = (e.clientX * q - X(0)) / S, y = (e.clientY * q - Y(0)) / S;
+    for (let i = felder.length - 1; i >= 0; i--) { const [a, b, w, h, f] = felder[i]; if (x >= a && x <= a + w && y >= b && y <= b + h) return f(x, y); }
+  });
+
+  let letzteSzene = 'titel';
   function mal(szene) {
+    felder = [];
+    if (szene !== letzteSzene) { if (szene === 'titel') { toasts.length = 0; gebietsTitel = null; } letzteSzene = szene; }   // alte Meldungen nicht mit ins Titelbild nehmen
+    const box = document.getElementById('touch'), art = szene === 'titel' || szene === 'auswahl' ? 'menue' : szene === 'schnee' ? 'schnee' : Spiel.arcade ? 'arcade' : 'spiel';
+    if (box && box.dataset.szene !== art) box.dataset.szene = art;
     if (szene === 'titel') { Titel.mal(); return malToasts(); }
     if (szene === 'auswahl') return malAuswahl();
-    if (szene === 'ende') { malEnde(); return malToasts(); }
+    if (szene === 'ende') { malEnde(); feld(0, 0, 384, 208, () => Input.tippe('act')); return malToasts(); }
     if (szene === 'schnee') { Schneeball.mal(); return malToasts(); }
     malBlasen();
     if (!overlay && !Dialog.cur && !Spiel.zr) { malHUD(); malBossUI(); }
@@ -736,6 +756,6 @@ const UI = (() => {
     // Zeichen-Helfer für Mini-Spiele in eigenen Dateien
     h: { text: (...a) => text(...a), panel: (...a) => panel(...a), bild: (...a) => bild(...a), umbrechen: (...a) => umbrechen(...a),
       breite: (...a) => breite(...a), X: v => X(v), Y: v => Y(v), get S() { return S; }, get M() { return M; }, GOLD }, auswahlStart: () => { auswahlSel = 0; }, auswahlUpdate, endeUpdate, endeStart,
-    get overlay() { return overlay; },
+    get overlay() { return overlay; }, feld,
   };
 })();

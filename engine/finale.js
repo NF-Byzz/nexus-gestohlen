@@ -307,10 +307,10 @@ const Finale = (() => {
     for (let i = 0; i < c.trefferNoetig; i++) { M.fillStyle = i < c.trefferNoetig - f.treffer ? '#d890ff' : 'rgba(255,255,255,.15)'; M.fillRect(h.X(246 + i * (128 / c.trefferNoetig)), h.Y(12), (128 / c.trefferNoetig - 2) * S, 4 * S); }
     // Aktive Nerfs
     if (f.nerfs.length) {
-      h.panel(240, 22, 140, 8 + f.nerfs.length * 7, '#ff6a6a', 'rgba(40,10,20,.9)');
-      f.nerfs.forEach((n, i) => h.text('GENERFT: ' + c.nerfNamen[n], 246, 25 + i * 7, 4.6, '#ff9a9a', 'left', false));
+      h.panel(6, 47, 112, 8 + f.nerfs.length * 7, '#ff6a6a', 'rgba(40,10,20,.9)');
+      f.nerfs.forEach((n, i) => h.text('GENERFT: ' + c.nerfNamen[n], 11, 50.5 + i * 7, 4.6, '#ff9a9a', 'left', false));
     }
-    for (let i = 0; i < f.schildMax; i++) h.text('◆', 374 - i * 10, f.nerfs.length ? 34 + f.nerfs.length * 7 : 24, 8, i < f.schilde ? '#ffd24a' : '#4a4050', 'center');
+    for (let i = 0; i < f.schildMax; i++) h.text('◆', 374 - i * 10, 34, 8, i < f.schilde ? '#ffd24a' : '#4a4050', 'center');
     if (f.auftritt) { const t = '„' + f.auftritt.spruch + '“', b = h.breite(t, 7) + 16; h.panel(192 - b / 2, 113, b, 15, '#ffffff', 'rgba(16,10,30,.95)'); h.text(t, 192, 117, 7, '#ffffff', 'center', false); }
     if (f.helfer.length) { h.panel(240, 182, 138, 13, '#9aff9a', 'rgba(16,30,24,.9)'); h.text('[R] Hilferuf: ' + f.helfer[0].name + (f.helfer.length > 1 ? '  (+' + (f.helfer.length - 1) + ')' : ''), 309, 185.5, 5.2, '#c8ffd0', 'center', false); }
     const tipp = f.countdown ? 'JETZT! Rakete rauf, E am Patch-Gott – vor 0!' : 'Rakete zündet → draufstellen → oben E · Grüne Kristalle = Revert';

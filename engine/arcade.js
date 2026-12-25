@@ -32,6 +32,7 @@ const Rekorde = (() => {
   };
   const melde = (n, e, leise) => FALL[n] && FALL[n](e, leise);
   function leiter(punkte, stufe, zeit, figur) {
+    if (!(punkte > 0)) return false;   // null Punkte sind kein Rekord
     if (stufe >= DATA.schnee.leiter.length) erfolg('leiter');
     Arcade.pruefe('leiter', punkte); return best('leiter', punkte, figur, { stufe });
   }
@@ -168,7 +169,7 @@ const Arcade = (() => {
       if (a.rekord) h.text('NEUER BESTWERT!', 192, 112, 8, Math.floor(ende.t * 4) % 2 ? h.GOLD : '#ffffff', 'center'); else if (b) h.text('Dein Bestwert: ' + format(a.modus, b.wert), 192, 113, 6, '#b8e0ff', 'center');
       if (a.duell) h.text(a.duell.da ? 'HERAUSFORDERUNG GESCHLAGEN! ' + a.duell.name + ' hatte ' + format(a.modus, a.duell.wert) : a.duell.name + ' liegt noch vorn: ' + format(a.modus, a.duell.wert), 192, 124, 5.6, a.duell.da ? '#9aff9a' : '#ff9a9a', 'center', false);
       else if (a.modus === 'rush') h.text(a.tode ? 'Tode: ' + a.tode : 'Ohne Tod! Marian weint vor Freude.', 192, 124, 5.6, a.tode ? '#ff9a9a' : '#9aff9a', 'center', false);
-      KNOEPFE.forEach((k, i) => h.text((i === ende.sel ? '▸ ' : '') + k + (i === ende.sel ? ' ◂' : ''), 192, 138 + i * 13, 7.5, i === ende.sel ? h.GOLD : '#d8d0f0', 'center'));
+      KNOEPFE.forEach((k, i) => { UI.feld(82, 135 + i * 13, 220, 13, () => { if (ende.t > 0.7) { ende.sel = i; Input.tippe('act'); } }); h.text((i === ende.sel ? '▸ ' : '') + k + (i === ende.sel ? ' ◂' : ''), 192, 138 + i * 13, 7.5, i === ende.sel ? h.GOLD : '#d8d0f0', 'center'); });
     },
   });
   const P = ['Weiter', 'Neu starten', 'Zum Titel'];
@@ -179,7 +180,7 @@ const Arcade = (() => {
       if (Input.pressed('pause')) return UI.schliessen();
       if (Input.pressed('act')) { const a = A(); UI.schliessen(); if (pause.sel === 1) start(a.modus, a.figur); if (pause.sel === 2) zumTitel(); }
     },
-    mal() { const h = UI.h; h.panel(122, 64, 140, 72, h.GOLD); h.text('PAUSE', 192, 70, 10, h.GOLD, 'center'); P.forEach((o, i) => h.text((i === pause.sel ? '▸ ' : '') + o + (i === pause.sel ? ' ◂' : ''), 192, 90 + i * 13, 7, i === pause.sel ? h.GOLD : '#ffffff', 'center')); },
+    mal() { const h = UI.h; h.panel(122, 64, 140, 72, h.GOLD); h.text('PAUSE', 192, 70, 10, h.GOLD, 'center'); P.forEach((o, i) => { UI.feld(122, 87 + i * 13, 140, 13, () => { pause.sel = i; Input.tippe('act'); }); h.text((i === pause.sel ? '▸ ' : '') + o + (i === pause.sel ? ' ◂' : ''), 192, 90 + i * 13, 7, i === pause.sel ? h.GOLD : '#ffffff', 'center'); }); },
   });
 
   return { start, update, dialog, malHUD, format, zeit, teilen, pruefe, zumTitel, link, ausLink, get ziel() { return ziel; }, set ziel(z) { ziel = z; } };

@@ -36,7 +36,7 @@ const Input = (() => {
   };
   GERAETE.tasten = {};   // allein an der Tastatur: beide Hälften gelten
   for (const a in GERAETE.wasd) GERAETE.tasten[a] = GERAETE.wasd[a].concat(GERAETE.pfeile[a]);
-  const TOUCH = { l: 'left', r: 'right', s: 'jump', w: 'act', k: 'ability' };
+  const TOUCH = { l: 'left', r: 'right', u: 'up', d: 'down', s: 'jump', w: 'act', k: 'ability' };
   const SPIEL_TASTEN = new Set(Object.values(GERAETE.tasten).flat());
 
   // ---------- Controller ----------
@@ -76,11 +76,12 @@ const Input = (() => {
   window.addEventListener('blur', () => gehalten.clear());
 
   // Touch-Buttons (nur sichtbar auf Touch-Geräten)
+  let istFinger = false;
   function touchEinrichten() {
     const box = document.getElementById('touch');
     if (!box) return;
     const istTouch = ('ontouchstart' in window) || matchMedia('(pointer: coarse)').matches;
-    if (istTouch) box.classList.add('an');
+    if (istTouch) { box.classList.add('an'); istFinger = true; }
     box.querySelectorAll('[data-k]').forEach(el => {
       const k = el.dataset.k;
       const an = e => { e.preventDefault(); touchGehalten[k] = true; touchNeu.add(k); el.classList.add('gedrueckt'); };
@@ -127,6 +128,8 @@ const Input = (() => {
   return {
     update, geraet,
     neuTaste: c => neuJetzt.has(c),
+    tippe: a => { touchNeu.add(a); },          // Antippen eines Menüpunkts wirkt wie die passende Taste
+    get finger() { return istFinger; },        // Handy/Tablet? Dann andere Hinweistexte
     get pads() { return Object.keys(pads).map(i => 'pad' + i); },
     get padGenutzt() { return padGesehen; },
     held: a => !!held[a],

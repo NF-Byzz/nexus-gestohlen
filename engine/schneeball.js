@@ -378,7 +378,7 @@ const Schneeball = (() => {
     if (K.meldung && (K.meldung.t -= dt) <= 0) K.meldung = null;
     if (phase === 'start') { if (Math.floor(t) !== Math.floor(t - dt) && t < 3.2) Sound.sfx('klick'); if (t > (K.leiter ? 3.6 : 2.4)) { phase = 'kampf'; t = 0; Sound.sfx('fertig'); } return; }
     if (phase === 'runde') { if (t > 1 && irgendwer() || t > 6) weiter(); return; }
-    if (phase === 'ende' && K.leiter && Input.pressed('ability')) return Arcade.teilen('leiter', K.leiter.punkte, K.figur);
+    if (phase === 'ende' && K.leiter && K.leiter.punkte > 0 && Input.pressed('ability')) return Arcade.teilen('leiter', K.leiter.punkte, K.figur);
     if (phase === 'ende') { if (t > 1.2 && irgendwer()) { Sound.sfx('klick'); lobby(); } return; }
     if (K.stopp > 0) { K.stopp -= dt; return; }
     const z = K.sieger ? dt * 0.35 : dt;   // Zeitlupe beim letzten Treffer
@@ -467,12 +467,13 @@ const Schneeball = (() => {
   //  ZEICHNEN – Oberfläche
   // =================================================================
   const TASTEN = { tasten: 'A/D laufen · W springen · E werfen · Q Fähigkeit · S ducken', wasd: 'A/D · W · E werfen · Q', pfeile: 'Pfeile · [.] werfen · [-] Fähigkeit' };
-  const geraetName = g => g === 'pfeile' ? 'Pfeiltasten' : g === 'wasd' ? 'WASD' : g === 'tasten' ? 'Tastatur' : 'Controller ' + (+g.slice(3) + 1);
+  const geraetName = g => g === 'pfeile' ? 'Pfeiltasten' : g === 'wasd' ? 'WASD' : g === 'tasten' ? (Input.finger ? 'Finger' : 'Tastatur') : 'Controller ' + (+g.slice(3) + 1);
   function kopf(id, x, y, gr = 1) { const im = Sprites.figur(id, def(id)).idle.r; UI.h.bild(im, 0, 1, 18, 14, x, y, 18 * gr, 14 * gr); }
   function malLobby() {
     const h = UI.h, S = L.spieler, Z = ZEILEN(), G = h.GOLD; h.text('SCHNEEBALLSCHLACHT', 192, 7 + Math.sin(t * 2), 15, G, 'center');
     for (let n = 0; n < 4; n++) {
       const x = 10 + n * 92, s = S[n], bot = !s && L.modus !== 2 && n < S.length + (L.modus === 1 ? 4 : L.bots), farbe = D().farben[n]; h.panel(x, 28, 88, 80, s ? farbe : '#5a4a7a', s ? 'rgba(46,30,76,.94)' : 'rgba(20,12,34,.85)');
+      if (s && !n) UI.feld(x, 28, 88, 80, px => { L.sel = 0; Input.tippe(px < x + 44 ? 'left' : 'right'); });
       if (s) {
         const F = D().figuren[s.figur], fr = Sprites.figur(s.figur, def(s.figur)), im = fr[Math.floor(t * 7) % 2 ? 'lauf1' : 'lauf2'].r; h.text('P' + (n + 1), x + 5, 32, 7, farbe); h.text(geraetName(s.geraet), x + 84, 33, 4.6, '#cfc6e8', 'right', false);
         h.bild(im, 0, 0, im.width, im.height, x + 29, 38, 30, 43); if (n || L.sel === 0) { h.text('◂', x + 10, 54, 9, G); h.text('▸', x + 73, 54, 9, G); }
@@ -483,10 +484,11 @@ const Schneeball = (() => {
     }
     const wert = { figur: 'Figur: ' + def(S[0].figur).name, modus: 'Modus: ' + MODI[L.modus], bots: 'Bots: ' + (L.modus === 1 ? 4 - S.length : L.bots), stufe: 'Bot-Stärke: ' + D().bots[L.stufe].name, arena: 'Arena: ' + (L.arena < 0 ? 'Zufall' : D().arenen[L.arena].name), siege: 'Siege bis zum Titel: ' + L.siege, start: L.modus === 2 ? 'LEITER STARTEN' : 'LOS GEHT\'S!' };
     h.panel(102, 110, 180, L.modus === 2 ? 33 : 70, '#5a4a7a', 'rgba(20,12,34,.88)');
-    Z.forEach((z, i) => { const a = i === L.sel, st = z === 'start'; h.text((a ? (st ? '▸ ' : '◂ ') : '') + wert[z] + (a ? (st ? ' ◂' : ' ▸') : ''), 192, 112.5 + i * 9.4 + (st ? 1.4 : 0), st ? 8.5 : 6.4, a ? G : st ? '#9aff9a' : '#d8d0f0', 'center'); });
+    Z.forEach((z, i) => { const a = i === L.sel, st = z === 'start'; UI.feld(102, 111 + i * 9.4, 180, st ? 12 : 9.4, x => { L.sel = i; Input.tippe(st ? 'act' : x < 192 ? 'left' : 'right'); }); h.text((a ? (st ? '▸ ' : '◂ ') : '') + wert[z] + (a ? (st ? ' ◂' : ' ▸') : ''), 192, 112.5 + i * 9.4 + (st ? 1.4 : 0), st ? 8.5 : 6.4, a ? G : st ? '#9aff9a' : '#d8d0f0', 'center'); });
     if (L.modus === 2) { h.umbrechen('Sieben Gegner, einer nach dem anderen. Oben wartet jemand mit einem Fragezeichen.', 260, 5.6).forEach((q, i) => h.text(q, 192, 146 + i * 8, 5.6, '#b8e0ff', 'center')); const B = window.Rekorde && Rekorde.stand().leiter; if (B) h.text('Bestwert: ' + B.punkte + ' Punkte (' + def(B.figur).name + ', Stufe ' + B.stufe + ')', 192, 166, 5.6, G, 'center'); }
     h.panel(8, 183, 368, 21, '#5a4a7a', 'rgba(20,12,34,.9)');
-    h.text(L.modus === 2 || S.length >= 4 ? 'Mit vier Frost bist du ein Schneemann. Wer dann getroffen wird, zerspringt!' : S.some(s => s.geraet === 'pfeile') ? 'Mitspielen: Controller anschließen und A drücken. Aussteigen: Fähigkeits-Taste.' : 'MITSPIELEN?  Punkt-Taste [.] = 2. Spieler an der Tastatur  ·  Controller: A drücken', 192, 186, 5.2, '#ffe8a8', 'center', false);
+    h.text(L.modus === 2 || S.length >= 4 || Input.finger ? 'Mit vier Frost bist du ein Schneemann. Wer dann getroffen wird, zerspringt!' : S.some(s => s.geraet === 'pfeile') ? 'Mitspielen: Controller anschließen und A drücken. Aussteigen: Fähigkeits-Taste.' : 'MITSPIELEN?  Punkt-Taste [.] = 2. Spieler an der Tastatur  ·  Controller: A drücken', 192, 186, 5.2, '#ffe8a8', 'center', false);
+    if (Input.finger && S.length < 2) return h.text('◀ ▶ laufen · ▲ springen · E werfen · Q ' + D().figuren[S[0].figur].name + ' · ▼ ducken · ☰ zurück', 192, 194.5, 4.7, '#cfc6e8', 'center', false);
     h.text(S.length > 1 ? 'P1: ' + (TASTEN[S[0].geraet] || 'Stick, A springen, X werfen, Y Fähigkeit') + (S[1].geraet === 'pfeile' ? '   |   P2: ' + TASTEN.pfeile : '') : TASTEN[S[0].geraet] || 'Stick laufen · A springen · X werfen · Y Fähigkeit', 192, 194.5, 4.7, '#cfc6e8', 'center', false);
   }
   function malHUD() {
@@ -518,25 +520,25 @@ const Schneeball = (() => {
     if (phase === 'runde') {
       dunkel(0.5); const l = K.leiter; h.text(l ? 'GESCHAFFT!' : 'RUNDE AN ' + K.gewinner.map(k => k.name.toUpperCase()).join(' & '), 192, 58, 14, l ? G : (K.gewinner[0] || {}).farbe || '#fff', 'center');
       if (l) { h.text(l.punkte + ' Punkte', 192, 78, 9, '#ffffff', 'center'); const n = leiterListe()[l.nr]; h.text('Als Nächstes: ' + n.gegner.map(q => q === 'felix' ? '???' : def(q).name).join(' & '), 192, 94, 7, '#b8e0ff', 'center'); } else K.leute.forEach((k, i) => { h.text(k.name, 150, 80 + i * 13, 7.5, k.farbe, 'right'); h.text('★'.repeat(k.punkte) + '☆'.repeat(Math.max(0, K.siege - k.punkte)), 160, 80 + i * 13, 7.5, G); });
-      h.text('E / A: weiter', 192, 140, 6, 'rgba(255,255,255,.7)', 'center');
+      UI.feld(0, 0, 384, 208, () => Input.tippe('act')); h.text(Input.finger ? 'Antippen: weiter' : 'E / A: weiter', 192, 140, 6, 'rgba(255,255,255,.7)', 'center');
     }
     if (phase === 'ende') malEnde();
-    if (pause) { dunkel(0.55); h.panel(122, 60, 140, 82, G); h.text('PAUSE', 192, 66, 10, G, 'center'); PAUSE().forEach((o, i) => h.text((i === pause.sel ? '▸ ' : '') + o + (i === pause.sel ? ' ◂' : ''), 192, 84 + i * 13, 7, i === pause.sel ? G : '#ffffff', 'center')); }
+    if (pause) { dunkel(0.55); h.panel(122, 60, 140, 82, G); h.text('PAUSE', 192, 66, 10, G, 'center'); PAUSE().forEach((o, i) => { UI.feld(122, 81 + i * 13, 140, 13, () => { pause.sel = i; Input.tippe('act'); }); h.text((i === pause.sel ? '▸ ' : '') + o + (i === pause.sel ? ' ◂' : ''), 192, 84 + i * 13, 7, i === pause.sel ? G : '#ffffff', 'center'); }); }
   }
   function malEnde() {
-    const h = UI.h, G = h.GOLD, l = K.leiter; dunkel(0.66);
+    const h = UI.h, G = h.GOLD, l = K.leiter, zur = Input.finger ? 'Antippen: zurück zur Lobby' : 'E / A: zurück zur Lobby'; dunkel(0.66); UI.feld(0, 0, 384, 208, () => Input.tippe('act'));
     if (l) {
       h.text(l.fertig ? 'LEITER BEZWUNGEN!' : 'AUSGEKNOCKT', 192, 34, 18, l.fertig ? G : '#ff8a8a', 'center'); h.text(l.fertig ? 'Felix schreibt „?“ und verlässt das Spiel.' : def(K.gegner.gegner[0]).name + ': „' + rnd2(D().figuren[K.gegner.gegner[0]].ko) + '“', 192, 58, 7, '#ffffff', 'center');
       kopf(K.figur, 164, 76, 3); h.text(l.punkte + ' Punkte', 192, 122, 13, '#ffffff', 'center'); h.text('Stufe ' + l.nr + ' von ' + D().leiter.length + ' · ' + zeitText(l.zeit), 192, 139, 7, '#b8e0ff', 'center'); if (l.rekord) h.text('NEUER BESTWERT!', 192, 152, 9, Math.floor(t * 4) % 2 ? G : '#ffffff', 'center');
       const z = Arcade.ziel; if (z && z.modus === 'leiter') h.text((l.punkte > z.wert ? 'HERAUSFORDERUNG GESCHLAGEN! Vorgelegt waren ' : 'Vorgelegt waren ') + Arcade.format('leiter', z.wert), 192, 166, 6.5, l.punkte > z.wert ? '#9aff9a' : '#ff9a9a', 'center');
-      h.text('Q / Y: Ergebnis als Herausforderung kopieren', 192, 179, 6, G, 'center');
-      return h.text('E / A: zurück zur Lobby', 192, 189, 6, 'rgba(255,255,255,.7)', 'center');
+      if (l.punkte > 0) UI.feld(60, 175, 264, 12, () => Input.tippe('ability')); if (l.punkte > 0) h.text((Input.finger ? 'Hier antippen' : 'Q / Y') + ': Ergebnis als Herausforderung kopieren', 192, 179, 6, G, 'center');
+      return h.text(zur, 192, 189, 6, 'rgba(255,255,255,.7)', 'center');
     }
     h.text((K.gewinner.length > 1 ? 'TEAM ' : '') + K.gewinner.map(k => k.name.toUpperCase()).join(' & ') + ' GEWINNT!', 192, 32 + Math.sin(t * 3), 15, G, 'center');
     const reihe = K.leute.slice().sort((a, b) => b.punkte - a.punkte || b.stat.ko - a.stat.ko);
     reihe.forEach((k, i) => { const x = 192 - reihe.length * 26 + i * 52 + 26, ho = [26, 17, 10, 5][i], sieg = K.gewinner.includes(k), hop = sieg ? Math.abs(Math.sin(t * 6 + i)) * 7 : 0, fr = Sprites.figur(k.figur, def(k.figur)), im = (sieg && hop > 2 ? fr.sprung : fr.idle).r; h.panel(x - 20, 124 - ho, 40, ho, k.farbe, 'rgba(46,30,76,.95)'); h.text(String(i + 1), x, 126 - ho, 8, G, 'center'); h.bild(im, 0, 0, im.width, im.height, x - 15, 124 - ho - 41 - hop, 30, 43); h.text(k.name, x, 127, 6, k.farbe, 'center'); h.text(k.stat.ko + ' K.O.', x, 135, 5, '#ffffff', 'center', false); });
     (K.ehren || []).forEach((e, i) => { const x = i % 2 ? 196 : 188, y = 146 + Math.floor(i / 2) * 11; h.text(i % 2 ? e.name + ': ' + e.k.name + ' (' + e.text + ')' : e.name + ': ' + e.k.name + ' (' + e.text + ')', x, y, 5.2, e.k.farbe, i % 2 ? 'left' : 'right', false); });
-    h.text('E / A: zurück zur Lobby', 192, 190, 6, 'rgba(255,255,255,.7)', 'center');
+    h.text(zur, 192, 190, 6, 'rgba(255,255,255,.7)', 'center');
   }
   const rnd2 = a => a[K.runde % a.length], zeitText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 

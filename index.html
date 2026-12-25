@@ -14,6 +14,17 @@
         font: bold 22px monospace; display: flex; align-items: center; justify-content: center; }
   .tb.klein { width: 44px; height: 44px; font-size: 16px; }
   .tb.gedrueckt { background: rgba(255,210,74,.4); }
+  /* Breite Handys: kleine Knöpfe untereinander in den schwarzen Rand, damit sie keine Anzeige verdecken */
+  @media (min-aspect-ratio: 19/10) {
+    .tb[data-k="pause"] { right: 9px !important; }
+    .tb[data-k="inv"] { right: 9px !important; top: 66px !important; }
+    .tb[data-k="log"] { right: 9px !important; top: 118px !important; }
+  }
+  /* Je nach Szene nur die Knöpfe zeigen, die dort etwas tun */
+  .tb[data-k="down"] { display: none; }
+  #touch[data-szene="menue"] .tb { display: none; }
+  #touch[data-szene="schnee"] .tb[data-k="down"] { display: flex; }
+  #touch:is([data-szene="schnee"], [data-szene="arcade"]) .tb:is([data-k="inv"], [data-k="log"]) { display: none; }
 </style>
 </head>
 <body>
@@ -26,6 +37,7 @@
   <div class="tb" data-k="jump"    style="right:16px; bottom:22px">▲</div>
   <div class="tb" data-k="act"     style="right:90px; bottom:22px">E</div>
   <div class="tb" data-k="ability" style="right:90px; bottom:96px">Q</div>
+  <div class="tb klein" data-k="down"  style="left:62px;  bottom:92px">▼</div>
   <div class="tb klein" data-k="pause" style="right:14px; top:14px">☰</div>
   <div class="tb klein" data-k="inv"   style="right:66px; top:14px">I</div>
   <div class="tb klein" data-k="log"   style="right:118px; top:14px">J</div>
@@ -33,75 +45,75 @@
 
 <!-- Inhalte (hier kannst du alles anpassen)
      ?v=5 = Versionsnummer: nach Änderungen erhöhen, damit Browser keine alten Dateien nutzen -->
-<script src="data/kapitel.js?v=39"></script>
-<script src="data/figuren.js?v=39"></script>
-<script src="data/kraefte.js?v=39"></script>
-<script src="data/items.js?v=39"></script>
-<script src="data/quests.js?v=39"></script>
-<script src="data/dialoge.js?v=39"></script>
-<script src="data/texte.js?v=39"></script>
-<script src="data/gebiete.js?v=39"></script>
-<script src="data/boss.js?v=39"></script>
-<script src="data/musik.js?v=39"></script>
-<script src="data/gruesse.js?v=39"></script>
+<script src="data/kapitel.js?v=40"></script>
+<script src="data/figuren.js?v=40"></script>
+<script src="data/kraefte.js?v=40"></script>
+<script src="data/items.js?v=40"></script>
+<script src="data/quests.js?v=40"></script>
+<script src="data/dialoge.js?v=40"></script>
+<script src="data/texte.js?v=40"></script>
+<script src="data/gebiete.js?v=40"></script>
+<script src="data/boss.js?v=40"></script>
+<script src="data/musik.js?v=40"></script>
+<script src="data/gruesse.js?v=40"></script>
 
 <!-- Kapitel 2 -->
-<script src="data/kapitel2/ranked.js?v=39"></script>
-<script src="data/kapitel2/dialoge.js?v=39"></script>
-<script src="data/kapitel2/gebiete.js?v=39"></script>
-<script src="data/kapitel2/bronze.js?v=39"></script>
-<script src="data/kapitel2/silber.js?v=39"></script>
-<script src="data/kapitel2/gold.js?v=39"></script>
-<script src="data/kapitel2/finale.js?v=39"></script>
+<script src="data/kapitel2/ranked.js?v=40"></script>
+<script src="data/kapitel2/dialoge.js?v=40"></script>
+<script src="data/kapitel2/gebiete.js?v=40"></script>
+<script src="data/kapitel2/bronze.js?v=40"></script>
+<script src="data/kapitel2/silber.js?v=40"></script>
+<script src="data/kapitel2/gold.js?v=40"></script>
+<script src="data/kapitel2/finale.js?v=40"></script>
 
-<script src="data/details12.js?v=39"></script>
+<script src="data/details12.js?v=40"></script>
 
 <!-- Kapitel 3 -->
-<script src="data/kapitel3/silvester.js?v=39"></script>
-<script src="data/kapitel3/taverne.js?v=39"></script>
-<script src="data/kapitel3/kloetzchen.js?v=39"></script>
-<script src="data/kapitel3/eskorte.js?v=39"></script>
-<script src="data/kapitel3/sturm.js?v=39"></script>
-<script src="data/kapitel3/karussell.js?v=39"></script>
-<script src="data/kapitel3/finale.js?v=39"></script>
-<script src="musik/eigene/lieder8bit.js?v=39"></script>
-<script src="data/kapitel3/details.js?v=39"></script>
-<script src="data/kapitel3/karten.js?v=39"></script>
-<script src="data/kapitel3/reise.js?v=39"></script>
-<script src="data/kapitel3/bossmusik.js?v=39"></script>
-<script src="data/kapitel3/kobold.js?v=39"></script>
-<script src="data/kapitel3/takte.js?v=39"></script>
-<script src="data/kapitel3/konzert.js?v=39"></script>
+<script src="data/kapitel3/silvester.js?v=40"></script>
+<script src="data/kapitel3/taverne.js?v=40"></script>
+<script src="data/kapitel3/kloetzchen.js?v=40"></script>
+<script src="data/kapitel3/eskorte.js?v=40"></script>
+<script src="data/kapitel3/sturm.js?v=40"></script>
+<script src="data/kapitel3/karussell.js?v=40"></script>
+<script src="data/kapitel3/finale.js?v=40"></script>
+<script src="musik/eigene/lieder8bit.js?v=40"></script>
+<script src="data/kapitel3/details.js?v=40"></script>
+<script src="data/kapitel3/karten.js?v=40"></script>
+<script src="data/kapitel3/reise.js?v=40"></script>
+<script src="data/kapitel3/bossmusik.js?v=40"></script>
+<script src="data/kapitel3/kobold.js?v=40"></script>
+<script src="data/kapitel3/takte.js?v=40"></script>
+<script src="data/kapitel3/konzert.js?v=40"></script>
 
 <!-- Schneeballschlacht -->
-<script src="data/schneeball.js?v=39"></script>
-<script src="data/arcade.js?v=39"></script>
+<script src="data/schneeball.js?v=40"></script>
+<script src="data/arcade.js?v=40"></script>
 
 <!-- Engine -->
-<script src="engine/sound.js?v=39"></script>
-<script src="engine/sprites.js?v=39"></script>
-<script src="engine/input.js?v=39"></script>
-<script src="engine/welt.js?v=39"></script>
-<script src="engine/ui.js?v=39"></script>
-<script src="engine/boss.js?v=39"></script>
-<script src="engine/monster.js?v=39"></script>
-<script src="engine/regie.js?v=39"></script>
-<script src="engine/kraefte.js?v=39"></script>
-<script src="engine/kobold.js?v=39"></script>
-<script src="engine/reise.js?v=39"></script>
-<script src="engine/kartenduell.js?v=39"></script>
-<script src="engine/leinwand.js?v=39"></script>
-<script src="engine/konzert.js?v=39"></script>
-<script src="engine/bloecke.js?v=39"></script>
-<script src="engine/eskorte.js?v=39"></script>
-<script src="engine/sturm.js?v=39"></script>
-<script src="engine/karussell.js?v=39"></script>
-<script src="engine/finale.js?v=39"></script>
-<script src="engine/kulisse.js?v=39"></script>
-<script src="engine/kulisse2.js?v=39"></script>
-<script src="engine/schneeball.js?v=39"></script>
-<script src="engine/arcade.js?v=39"></script>
-<script src="engine/titel.js?v=39"></script>
-<script src="engine/main.js?v=39"></script>
+<script src="engine/sound.js?v=40"></script>
+<script src="engine/sprites.js?v=40"></script>
+<script src="engine/input.js?v=40"></script>
+<script src="engine/welt.js?v=40"></script>
+<script src="engine/ui.js?v=40"></script>
+<script src="engine/boss.js?v=40"></script>
+<script src="engine/monster.js?v=40"></script>
+<script src="engine/regie.js?v=40"></script>
+<script src="engine/kraefte.js?v=40"></script>
+<script src="engine/kobold.js?v=40"></script>
+<script src="engine/reise.js?v=40"></script>
+<script src="engine/kartenduell.js?v=40"></script>
+<script src="engine/leinwand.js?v=40"></script>
+<script src="engine/konzert.js?v=40"></script>
+<script src="engine/bloecke.js?v=40"></script>
+<script src="engine/eskorte.js?v=40"></script>
+<script src="engine/sturm.js?v=40"></script>
+<script src="engine/karussell.js?v=40"></script>
+<script src="engine/finale.js?v=40"></script>
+<script src="engine/kulisse.js?v=40"></script>
+<script src="engine/kulisse2.js?v=40"></script>
+<script src="engine/schneeball.js?v=40"></script>
+<script src="engine/arcade.js?v=40"></script>
+<script src="engine/titel.js?v=40"></script>
+<script src="engine/main.js?v=40"></script>
 </body>
 </html>

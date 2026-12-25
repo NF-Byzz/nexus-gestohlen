@@ -119,12 +119,7 @@ const Titel = (() => {
   }
 
   // ---------- Maus und Finger ----------
-  let felder = [];   // [x, y, b, h, Funktion] – wird beim Zeichnen gefüllt
-  const feld = (x, y, w, h, f) => felder.push([x, y, w, h, f]);
-  window.addEventListener('pointerdown', e => {
-    if (Spiel.szene !== 'titel' || e.target.id !== 'spiel') return; const q = window.devicePixelRatio || 1, h = UI.h, x = (e.clientX * q - h.X(0)) / h.S, y = (e.clientY * q - h.Y(0)) / h.S;
-    const z = felder.find(a => x >= a[0] && x <= a[0] + a[2] && y >= a[1] && y <= a[1] + a[3]); if (z) z[4](x);
-  });
+  const feld = (...a) => UI.feld(...a);
 
   // ---------- Zeichnen (scharfe Schrift) ----------
   const spielzeit = s => { const m = Math.floor((s || 0) / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
@@ -146,10 +141,10 @@ const Titel = (() => {
     feld(13, y - 1.5, 172, 9, xx => { sel = i; if (o === 'Kapitel') kapitelWechseln(xx < 90 ? -1 : 1); else if (REGLER.includes(o)) { if (xx > 106) Sound.setzeStufe(o === 'Musik' ? 'musik' : 'effekte', Math.max(0, Math.min(10, Math.ceil((xx - 112) / 6.4)))); Sound.sfx('klick'); } else waehle(o); });
   }
   function mal() {
-    const h = UI.h; felder = []; if (seite === 'arcade') return malArcade(); if (seite === 'pokale') return malPokale(); if (seite === 'ziel') return malZiel();
+    const h = UI.h; if (seite === 'arcade') return malArcade(); if (seite === 'pokale') return malPokale(); if (seite === 'ziel') return malZiel();
     const O = optionen(); h.panel(10, 75, 178, O.length * 9 + 4, '#6a5a9a', 'rgba(18,10,34,.84)'); O.forEach((o, i) => zeile(o, i, 78.4 + i * 9)); karte();
     h.text(DATA.texte.tipps[tippIdx], 192, 184, Math.min(6, 6 * 366 / h.breite(DATA.texte.tipps[tippIdx], 6)), '#b8e0ff', 'center');
-    h.text('W/S wählen · E bestätigen · M Ton ' + (Sound.an ? 'aus' : 'an') + (Input.pads.length ? ' · Controller erkannt' : ''), 192, 193, 4.8, 'rgba(255,255,255,.65)', 'center', false); h.text(DATA.texte.hinweis, 192, 201, 4.2, 'rgba(255,255,255,.45)', 'center', false);
+    h.text((Input.finger ? 'Einfach antippen' : 'W/S wählen · E bestätigen · M Ton ' + (Sound.an ? 'aus' : 'an')) + (Input.pads.length ? ' · Controller erkannt' : ''), 192, 193, 4.8, 'rgba(255,255,255,.65)', 'center', false); h.text(DATA.texte.hinweis, 192, 201, 4.2, 'rgba(255,255,255,.45)', 'center', false);
   }
   function malArcade() {
     const h = UI.h; h.text('ARCADE', 192, 8, 15, h.GOLD, 'center'); h.text('Gegen die Uhr, gegen Marian, gegen deine Freunde.', 192, 26, 6, '#d8d0f0', 'center', false);
@@ -158,7 +153,7 @@ const Titel = (() => {
       const bild = { rush: 'felix', feet: 'marian', smite: 'david', leiter: 'patze' }[m]; Regie.malBild(bild, 36, y + 3, 26, 26); h.text(M.name, 70, y + 4, 8, a ? h.GOLD : '#ffffff'); h.umbrechen(M.info, 190, 4.8).slice(0, 3).forEach((z, k) => h.text(z, 70, y + 13.5 + k * 5.8, 4.8, '#cfc6e8', 'left', false));
       h.text('BESTWERT', 346, y + 4, 4.4, '#8a7ab0', 'right', false); h.text(b ? Arcade.format(m, b.wert) : '–', 346, y + 10.5, 7.5, b ? '#9aff9a' : '#5a4a7a', 'right'); if (b) h.text('mit ' + def(b.figur).name, 346, y + 21, 4.8, '#cfc6e8', 'right', false);
     });
-    h.text('E: spielen  ·  Q: Bestwert als Herausforderung kopieren  ·  Esc: zurück', 192, 190, 5.6, 'rgba(255,255,255,.75)', 'center', false); feld(0, 186, 384, 20, () => zu('haupt'));
+    h.text(Input.finger ? 'Antippen zum Spielen · Hier antippen: zurück' : 'E: spielen  ·  Q: Bestwert als Herausforderung kopieren  ·  Esc: zurück', 192, 190, 5.6, 'rgba(255,255,255,.75)', 'center', false); feld(0, 186, 384, 20, () => zu('haupt'));
   }
   function malPokale() {
     const h = UI.h, T = DATA.arcade.trophaeen, ids = Object.keys(T); h.text('TROPHÄEN', 192, 6, 14, h.GOLD, 'center'); h.text(Rekorde.anzahl() + ' von ' + ids.length, 192, 22.5, 6, '#ffffff', 'center', false);
@@ -167,13 +162,13 @@ const Titel = (() => {
       const c = da ? '#ffd24a' : '#4a3c68', d = da ? '#c8901a' : '#382c52'; f(5, 4, 9, 6, c); f(3, 5, 2, 3, d); f(14, 5, 2, 3, d); f(6, 10, 7, 1.5, c); f(8.5, 11.5, 2, 3, d); f(6, 14.5, 7, 2, c); if (da) f(6.5, 5, 1.5, 4, '#fff4c0');
       h.text(T[id].name, x + 20, y + 3, Math.min(5.6, 5.6 * 97 / h.breite(T[id].name, 5.6)), da ? '#ffffff' : '#9a8cc0', 'left', false); h.umbrechen(T[id].text, 97, 4.1).slice(0, 2).forEach((z, k) => h.text(z, x + 20, y + 10 + k * 4.6, 4.1, da ? '#e8d8b0' : '#7a6ca0', 'left', false));
     });
-    h.text('E / Esc: zurück', 192, 194, 5.6, 'rgba(255,255,255,.75)', 'center', false); feld(0, 0, 384, 208, () => zu('haupt'));
+    h.text(Input.finger ? 'Antippen: zurück' : 'E / Esc: zurück', 192, 194, 5.6, 'rgba(255,255,255,.75)', 'center', false); feld(0, 0, 384, 208, () => zu('haupt'));
   }
   function malZiel() {
     const h = UI.h, z = Arcade.ziel, M = DATA.arcade.modi[z.modus], d = def(z.figur), im = Sprites.figur(z.figur, d)[Math.floor(t * 5) % 2 ? 'lauf1' : 'lauf2'].r;
     h.panel(62, 84, 260, 94, h.GOLD, 'rgba(40,20,64,.96)'); h.bild(im, 0, 0, im.width, im.height, 74, 104 - Math.abs(Math.sin(t * 5)) * 5, 42, 61);
     h.text('DU WURDEST HERAUSGEFORDERT!', 192, 91, 9, Math.floor(t * 3) % 2 ? h.GOLD : '#ffffff', 'center'); h.text(M.name, 128, 109, 9, '#ffffff'); h.text('Mit ' + d.name + ' vorgelegt:', 128, 123, 5.6, '#cfc6e8', 'left', false); h.text(Arcade.format(z.modus, z.wert), 128, 131, 13, '#9aff9a');
-    h.text('▸ E: Annehmen ◂', 170, 152, 8, h.GOLD, 'left'); h.text('Esc: kneifen', 170, 165, 5.6, '#a89ac8', 'left', false); feld(62, 84, 260, 94, () => { seite = 'haupt'; modusStart(z.modus); });
+    h.text(Input.finger ? '▸ Annehmen ◂' : '▸ E: Annehmen ◂', 170, 152, 8, h.GOLD, 'left'); h.text(Input.finger ? 'Daneben tippen: kneifen' : 'Esc: kneifen', 170, 165, 5.6, '#a89ac8', 'left', false); feld(0, 0, 384, 208, () => zu('haupt')); feld(62, 84, 260, 94, () => { seite = 'haupt'; modusStart(z.modus); });
   }
 
   function init() {
