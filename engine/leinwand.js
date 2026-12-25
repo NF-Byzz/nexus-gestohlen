@@ -11,12 +11,16 @@ const Leinwand = (() => {
   const lied = id => (DATA.offiziell || {})[id];
   const geht = id => !!lied(id) && !lied(id).fehlt && /^https?:$/.test(location.protocol);
 
+  // Erst bauen, wenn YouTube geladen ist UND noch ein Lied gewünscht wird (man kann vorher schon wieder weggegangen sein)
+  function bauen() {
+    if (pl || !soll || !(window.YT && YT.Player)) return;
+    pl = new YT.Player('leinwandPlayer', { width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com', videoId: lied(soll.id).yt,
+      playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0, origin: location.origin }, events: { onReady: () => { bereit = true; laut = null; if (soll) starten(); }, onError: fehler, onStateChange: ende } });
+  }
   function laden() {
-    if (box) return;
+    if (box) return bauen();
     box = document.createElement('div'); box.id = 'leinwand';
     box.style.cssText = 'position:fixed;display:none;background:#000;z-index:5'; box.innerHTML = '<div id="leinwandPlayer"></div><i></i><i></i><i></i><i></i><b></b>'; document.body.appendChild(box);
-    const bauen = () => { pl = new YT.Player('leinwandPlayer', { width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com', videoId: soll ? lied(soll.id).yt : undefined,
-      playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, playsinline: 1, rel: 0, origin: location.origin }, events: { onReady: () => { bereit = true; laut = null; if (soll) starten(); }, onError: fehler, onStateChange: ende } }); };
     if (window.YT && YT.Player) return bauen();
     window.onYouTubeIframeAPIReady = bauen;
     const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = fehler; document.head.appendChild(s);
