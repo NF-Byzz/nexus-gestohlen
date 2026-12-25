@@ -189,6 +189,25 @@ Object.assign(DATA.musik, {
   ] },
 });
 
+// Schneeballschlacht: zwei eigene, schnelle Stücke (Melodie, Begleitung, Bass, Schlagzeug)
+Object.assign(DATA.musik, {
+  schnee1: { bpm: 164, stimmen: [
+    { welle: 'square', lautstaerke: 0.032, noten:
+      'G5:0.5 E5:0.5 C5:0.5 E5:0.5 G5:1 A5:0.5 G5:0.5 F5:0.5 D5:0.5 B4:0.5 D5:0.5 F5:1 G5:0.5 F5:0.5 E5:0.5 G5:0.5 C6:1 B5:0.5 A5:0.5 G5:1 F5:0.5 E5:0.5 D5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:1 ' +
+      'A5:1 A5:0.5 G5:0.5 F5:0.5 A5:0.5 C6:1 G5:1 G5:0.5 F5:0.5 E5:0.5 G5:0.5 C6:1 D6:0.5 C6:0.5 B5:0.5 A5:0.5 G5:0.5 A5:0.5 B5:0.5 G5:0.5 C6:1 G5:1 C6:1 -:1' },
+    { welle: 'square', lautstaerke: 0.014, noten: '-:0.5 E4:0.5 -:0.5 G4:0.5 '.repeat(2) + '-:0.5 D4:0.5 -:0.5 F4:0.5 '.repeat(2) + '-:0.5 E4:0.5 -:0.5 G4:0.5 '.repeat(2) + '-:0.5 D4:0.5 -:0.5 F4:0.5 -:0.5 E4:0.5 -:0.5 G4:0.5 ' + '-:0.5 F4:0.5 -:0.5 A4:0.5 '.repeat(2) + '-:0.5 E4:0.5 -:0.5 G4:0.5 '.repeat(2) + '-:0.5 D4:0.5 -:0.5 F4:0.5 '.repeat(2) + '-:0.5 E4:0.5 -:0.5 G4:0.5 '.repeat(2) },
+    { welle: 'triangle', lautstaerke: 0.11, noten: 'C3:1 G2:1 C3:1 G2:1 G2:1 D3:1 G2:1 B2:1 C3:1 G2:1 A2:1 E2:1 G2:1 B2:1 C3:1 G2:1 F2:1 C3:1 F2:1 A2:1 C3:1 G2:1 C3:1 E3:1 G2:1 D3:1 G2:1 B2:1 C3:1 G2:1 C3:2' },
+    { welle: 'rauschen', lautstaerke: 0.05, noten: 'C4:0.5 -:0.5 C4:0.5 C4:0.5 '.repeat(16) },
+  ] },
+  schnee2: { bpm: 152, stimmen: [
+    { welle: 'square', lautstaerke: 0.032, noten:
+      'A4:0.5 E5:0.5 A5:0.5 E5:0.5 G5:0.5 E5:0.5 D5:0.5 E5:0.5 F5:0.5 C5:0.5 F5:0.5 A5:0.5 G5:1 E5:1 A4:0.5 E5:0.5 A5:0.5 B5:0.5 C6:0.5 B5:0.5 A5:0.5 G5:0.5 F5:0.5 E5:0.5 D5:0.5 F5:0.5 E5:2 ' +
+      'C6:1 B5:0.5 A5:0.5 G5:1 E5:1 F5:0.5 G5:0.5 A5:0.5 F5:0.5 G5:1 D5:1 E5:0.5 F5:0.5 E5:0.5 D5:0.5 C5:0.5 D5:0.5 E5:0.5 G#5:0.5 A5:1 E5:1 A5:2' },
+    { welle: 'triangle', lautstaerke: 0.11, noten: 'A2:0.5 A3:0.5 '.repeat(4) + 'F2:0.5 F3:0.5 '.repeat(2) + 'C3:0.5 C4:0.5 '.repeat(2) + 'A2:0.5 A3:0.5 '.repeat(4) + 'D3:0.5 D4:0.5 '.repeat(2) + 'E3:0.5 E4:0.5 '.repeat(2) + 'C3:0.5 C4:0.5 '.repeat(4) + 'F2:0.5 F3:0.5 '.repeat(2) + 'G2:0.5 G3:0.5 '.repeat(2) + 'A2:0.5 A3:0.5 '.repeat(2) + 'E3:0.5 E4:0.5 '.repeat(2) + 'A2:0.5 A3:0.5 '.repeat(4) },
+    { welle: 'rauschen', lautstaerke: 0.06, noten: 'C4:0.5 -:0.25 C4:0.25 C4:0.5 -:0.5 '.repeat(32) },
+  ] },
+});
+
 // Welche Musik in welchem Gebiet läuft (Rest: 'lane')
 DATA.musikGebiet = {
   basis: 'basis', toplane: 'toplane', jungle: 'jungle', botlane: 'botlane', baron: 'grube',

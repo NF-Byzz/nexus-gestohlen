@@ -310,6 +310,7 @@ const Spiel = {
   function musikWaehlen() {
     const sz = Spiel.szene;
     const video = Konzert.video(); Leinwand.zeige(video); if (video && Leinwand.aktiv) return Sound.musik('stille');   // Ton kommt vom Video
+    if (sz === 'schnee') return Sound.musik(Schneeball.musik());
     if (sz === 'titel' || sz === 'auswahl' || sz === 'ende') return Sound.musik('titel');
     if (BossKampf.aktiv) return Sound.musik(BossKampf.felix ? 'felix' : (BossKampf.cfg.musik || 'boss'));
     // Kämpfe in Kapitel 3 wählen ihre Musik selbst und wechseln sie mit der Phase
@@ -332,6 +333,7 @@ const Spiel = {
       case 'titel': UI.titelUpdate(dt); break;
       case 'auswahl': UI.auswahlUpdate(dt); break;
       case 'ende': UI.endeUpdate(dt); break;
+      case 'schnee': Schneeball.update(dt); break;
       case 'spiel':
         Spiel.stats.spielzeit = (Spiel.stats.spielzeit || 0) + dt;
         UI.update(dt); Reise.update(dt); Kraefte.update(dt, Dialog.aktiv || !!UI.overlay || !!Spiel.zr || !!Spiel.fade || Regie.aktiv);
@@ -404,6 +406,7 @@ const Spiel = {
   function render() {
     G.imageSmoothingEnabled = false;
     if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Finale.malWelt(G); Kraefte.malWelt(G); Kobold.malWelt(G); Leinwand.malWelt(G); Welt.malEffekte(G); Regie.malWelt(G); }
+    else if (Spiel.szene === 'schnee') Schneeball.malWelt(G);
     else Welt.malKulisse(G, zeit);
     if (Spiel.zr) malZeitstrudel(Spiel.zr);
 

@@ -1716,6 +1716,23 @@ const Welt = (() => {
     if (o) effekt(art, o.px, o.py);
   }
 
+  // Für Arenen und Titelbild: Himmel eines Themas bzw. fertige Kachelbilder, ohne das Gebiet zu wechseln
+  function mitThema(name, fn) { const alt = def; def = Object.assign({}, alt, { thema: name }); try { return fn(); } finally { def = alt; } }
+  function flockenSicher() {
+    if (!sterne.length) for (let i = 0; i < 70; i++) { const h = hash(i, 3); sterne.push({ x: h % (VW * 2), y: (h >>> 10) % 120, p: (h >>> 20) % 100 / 15 }); }
+    if (!flocken.length) for (let i = 0; i < 90; i++) flocken.push({ x: Math.random() * VW, y: Math.random() * VH, v: 8 + Math.random() * 22, s: Math.random() < 0.2 ? 2 : 1, ph: Math.random() * 6 });
+  }
+  const malThema = (g, name, kam, t) => { flockenSicher(); mitThema(name, () => malHimmel(g, kam, t)); };
+  const malThemaVorne = (g, name, kam, t, dt = 0) => mitThema(name, () => {
+    const th = thema(); for (const f of flocken) f.y = ((f.y + (th.flockeHoch ? -f.v * 0.6 : f.v) * dt) % VH + VH) % VH;
+    malFlocken(g, kam); if (th.vorne && window.Kulisse) Kulisse.vorne[th.vorne](g, kam, t);
+  });
+  function arenaBild(name, zeilen) {   // Kachelbild für eine feste Karte
+    const alt = { karte, B, H, kachelBild };
+    H = zeilen.length; B = Math.max(...zeilen.map(z => z.length)); karte = zeilen.map(z => z.padEnd(B, '.'));
+    try { return mitThema(name, kachelnRendern); } finally { ({ karte, B, H, kachelBild } = alt); }
+  }
+
   // Hintergrund für Titel-/Auswahl-Bildschirm
   function malKulisse(g, t) {
     if (!def) { def = { thema: 'nacht' }; }
@@ -1743,7 +1760,7 @@ const Welt = (() => {
   }
 
   return {
-    laden, update, mal, malKulisse, bildschirmPos, sichtbar, interagieren, effekt, effektBei, malEffekte,
+    laden, update, mal, malKulisse, malThema, malThemaVorne, arenaBild, malFigurLebendig, malTanne, bildschirmPos, sichtbar, interagieren, effekt, effektBei, malEffekte,
     // Label über einem Objekt (null = keins anzeigen)
     label: e => (e.typ === 'camp' && (campGecleart(e) || Spiel.flag((DATA.raetsel[e.raetsel] || {}).flag))) ? null : e.label,
     spieler,

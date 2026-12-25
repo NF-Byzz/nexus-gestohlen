@@ -172,6 +172,13 @@ const Sound = (() => {
     trommel: () => { gleiten(130, 38, 0.45, 'sine', 0.3); rauschen(0.12, 0.12); if (ctx) [0.18, 0.36].forEach(d => ton(62, ctx.currentTime + d, 0.25, 'triangle', 0.2, sfxBus)); },
     zischen: () => rauschen(1.2, 0.06),
     murloc: () => { for (let i = 0; i < 9; i++) ton(170 + (i % 3) * 70 + Math.random() * 60, ctx.currentTime + i * 0.07, 0.06, 'sawtooth', 0.07, sfxBus); },
+    // Schneeballschlacht
+    wurf: () => { gleiten(520, 240, 0.09, 'triangle', 0.07); rauschen(0.06, 0.04); },
+    platsch: () => { gleiten(240, 90, 0.09, 'triangle', 0.12); rauschen(0.11, 0.13); },
+    klirr: () => { folge(['E7', 'B6', 'G7'], 0.035, 'triangle', 0.07); rauschen(0.12, 0.05); },
+    splitter: () => { folge(['G7', 'E7', 'C7', 'G6', 'E6'], 0.04, 'triangle', 0.08); rauschen(0.35, 0.18); gleiten(180, 40, 0.3, 'sine', 0.2); },
+    miau: () => { gleiten(620, 980, 0.12, 'triangle', 0.1); setTimeout(() => gleiten(980, 520, 0.2, 'triangle', 0.09), 110); },
+    schrei: () => { gleiten(700, 1250, 0.18, 'sawtooth', 0.07); setTimeout(() => gleiten(1250, 600, 0.35, 'sawtooth', 0.07), 150); },
     glocke: () => { [110, 221, 277, 440].forEach((f, i) => ton(f, ctx.currentTime, 3 - i * 0.5, 'sine', 0.12 / (i + 1), sfxBus)); },
   };
   function sfx(name) { if (ctx && EFFEKTE[name]) EFFEKTE[name](); }

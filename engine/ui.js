@@ -764,6 +764,7 @@ const UI = (() => {
     if (szene === 'titel') return malTitel();
     if (szene === 'auswahl') return malAuswahl();
     if (szene === 'ende') return malEnde();
+    if (szene === 'schnee') { Schneeball.mal(); return malToasts(); }
     malBlasen();
     if (!overlay && !Dialog.cur && !Spiel.zr) { malHUD(); malBossUI(); }
     if (Spiel.zr) return;          // während des Zeitstrudels nur die Animation zeigen
