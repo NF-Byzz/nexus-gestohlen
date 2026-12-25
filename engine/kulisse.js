@@ -360,7 +360,8 @@ const Kulisse = (() => {
   //  EASTER EGGS
   // =================================================================
   function melde(id, e) {
-    const alle = Object.keys(DATA.funde || {}), F = (DATA.funde || {})[id]; if (!F) return null;
+    const F = (DATA.funde || {})[id]; if (!F) return null;
+    const alle = Object.keys(DATA.funde).filter(k => (DATA.funde[k].kapitel || 'k3') === (F.kapitel || 'k3'));   // jedes Kapitel zählt für sich
     if (e) e.fundT = jetzt();
     if (F.ton) Sound.sfx(F.ton);
     if (!Spiel.flag('fund_' + id)) {
@@ -382,6 +383,6 @@ const Kulisse = (() => {
     if (e && Eskorte.zustand.schuesse.some(p => Math.abs(p.x - e.px) < 14 && p.y > e.py - 40 && p.y < e.py)) { schildCd = 1.2; melde('murloc', e); UI.blase(e, 'Mrglglgl!', 1.2); }
   }
 
-  return { himmel, mitte, vorne, fund, update, schrift, schein };
+  return { himmel, mitte, vorne, fund, update, schrift, schein, h: { r, hash, kreis, verlauf, reihe, schrift, schein, seit, jetzt } };
 })();
 window.Kulisse = Kulisse;

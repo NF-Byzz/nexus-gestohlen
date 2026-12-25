@@ -31,7 +31,7 @@ DATA.gebiete = {
   // ------------------------------------------------------------------
   basis: {
     name: 'Basis – Am Brunnen',
-    thema: 'nacht',
+    thema: 'dorf',
     beimBetreten: 'intro',
     spawns: { start: { x: 6 }, rechts: { x: 46 } },
     karte: [
@@ -73,7 +73,7 @@ DATA.gebiete = {
   // ------------------------------------------------------------------
   toplane: {
     name: 'Toplane',
-    thema: 'nacht',
+    thema: 'front',
     beimBetreten: 'toplane_ankunft',
     spawns: { links: { x: 3 }, rechts: { x: 78 } },
     karte: [
@@ -157,7 +157,7 @@ DATA.gebiete = {
   // ------------------------------------------------------------------
   botlane: {
     name: 'Botlane',
-    thema: 'nacht',
+    thema: 'fluss',
     beimBetreten: 'botlane_ankunft',
     spawns: { links: { x: 3 }, rechts: { x: 54 } },
     karte: [

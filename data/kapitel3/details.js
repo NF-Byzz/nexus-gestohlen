@@ -57,7 +57,7 @@ for (const id in DATA.details) DATA.gebiete[id].objekte.push(...DATA.details[id]
 //  EASTER EGGS  (ton = Soundeffekt aus engine/sound.js)
 // ---------------------------------------------------------------------
 const E = t => ({ s: 'erzaehler', t }), S = t => ({ s: 'player', t });
-DATA.funde = {
+Object.assign(DATA.funde = DATA.funde || {}, {
   raclette: { name: 'Raclette um 23:58', ton: 'item', start: [E('Raclette. Seit 19 Uhr. Das Pfännchen ganz hinten gehört Timo. Es ist leer. Er wartet trotzdem.'), S({ default: 'Um Mitternacht riecht hier alles nach Käse.', julia: 'Ich ess noch eins und dann schlaf ich im Käse.', patze: 'Fünf Pfännchen gleichzeitig. All in.' })] },
   ping: { name: 'Ping 999', ton: 'daneben', start: [E('PING: 999. Im Haus telefoniert gerade jemand.'), S({ default: 'Das war also nie mein Skill. Ich wusste es.', david: 'Eine Latenz von einer Sekunde erklärt höchstens 30 Prozent meiner Tode.' })] },
   saft: { name: 'Reduzierter Orangensaft', ton: 'item', start: [E('Orangensaft. Rotes Preisschild: REDUZIERT. Daneben eine halbe Falafel.'), { s: 'krippenparian', t: 'Finger weg, das ist das komplette Streaming-Budget. Orangensaft und Falafel. Mehr braucht man nicht.' }] },
@@ -76,7 +76,7 @@ DATA.funde = {
   scheuche: { name: 'Die Vogelscheuche', ton: 'daneben', start: [E('Eine Vogelscheuche. Im Reich des Krähenkönigs. Auf ihrem Arm sitzt eine Krähe.'), { s: 'kraehenkoenig', t: 'Krah. Wir nennen ihn Günther. Er ist jetzt einer von uns.' }] },
   zinsen: { name: '50 Gold', ton: 'legendaer', start: [E('Genau 50 Gold. Maximale Zinsen. Ein Schild: „NICHT ANFASSEN“, unterschrieben von Marian.'), S({ default: 'Ich könnte ein einziges Mal rollen ...', david: 'Fass es nicht an. Rolle es nicht. Atme nicht mal in die Richtung.', patze: 'Schade um die 50 Gold. Hätte man alles runterrollen können.' })] },
   pinguin: { name: 'Der tanzende Begleiter', ton: 'fertig', start: [E('Der kleine Pinguin tanzt. Er verliert jede Runde und tanzt trotzdem.'), S({ default: 'Mein neues Vorbild.', julia: 'So viel Energie. Um diese Uhrzeit.' })] },
-};
+});
 
 // ---------------------------------------------------------------------
 //  BARDEN-HAI: Liederauswahl

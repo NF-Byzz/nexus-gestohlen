@@ -93,7 +93,7 @@ const Welt = (() => {
     const sp = (def.spawns || {})[spawnName] || Object.values(def.spawns || {})[0] || { x: 2 };
     Object.assign(spieler, {
       x: sp.x * T + 8, y: (sp.y != null ? sp.y : bodenZeile(sp.x)) * T,
-      vx: 0, vy: 0, dashT: 0, bloodlustT: 0, attached: null, schlaeft: false, idleT: 0, idleGesagt: false, unverwundbar: 0,
+      vx: 0, vy: 0, dashT: 0, bloodlustT: 0, buschT: 0, imBusch: false, attached: null, schlaeft: false, idleT: 0, idleGesagt: false, unverwundbar: 0,
     });
     spieler.sicher = { x: spieler.x, y: spieler.y };
     kamX = Math.max(0, Math.min(B * T - VW, spieler.x - VW / 2));
@@ -116,36 +116,43 @@ const Welt = (() => {
       mond: true, aurora: true, flocke: '#ffffff', flockeHoch: false,
     },
     jungle: {
+      mitte: 'dschungel', vorne: 'aeste',
       himmel: ['#050f0c', '#0e2620', '#1c3a2e'], berge: '#0a1c16', bergSchnee: '#3e5c4e', huegel: '#06120e',
       erde: '#3a2a20', erdeD: '#2a1e18', stein: '#4e3a2a', schnee: '#e4f0ea', schneeS: '#a8c4b8', gras: '#2f6a2a',
       mond: true, aurora: true, flocke: '#ffffff', flockeHoch: false,
     },
     eisen: {
+      kulisse: 'hoelle', vorne: 'glut',
       himmel: ['#0c0c12', '#1e1e28', '#36323e'], berge: '#16161e', bergSchnee: '#4a4a58', huegel: '#0e0e14',
       erde: '#3a3430', erdeD: '#2a2622', stein: '#55504a', schnee: '#c8ccd4', schneeS: '#8a8e98', gras: '#5a5a50',
       mond: true, aurora: false, flocke: '#b8bcc8', flockeHoch: false,
     },
     bunker: {
+      kulisse: 'bunker',
       himmel: ['#04020a', '#0c0618', '#180a28'], berge: '#07040e', bergSchnee: '#2a1a3a', huegel: '#050310',
       erde: '#2c2c34', erdeD: '#1e1e26', stein: '#3c3c48', schnee: '#55555f', schneeS: '#3a3a44', gras: '#ff2a9a',
       mond: false, aurora: false, flocke: '#ff6ad8', flockeHoch: true, strobo: true,
     },
     silber: {
+      mitte: 'zitadelle',
       himmel: ['#10141e', '#263044', '#46546e'], berge: '#18202e', bergSchnee: '#c4d0e0', huegel: '#101622',
       erde: '#4a4644', erdeD: '#36322f', stein: '#6a6a72', schnee: '#eef2f8', schneeS: '#b0bccc', gras: '#7a8a9a',
       mond: true, aurora: false, flocke: '#ffffff', flockeHoch: false,
     },
     gold: {
+      kulisse: 'halle',
       himmel: ['#1e1206', '#4a300c', '#8a5c1c'], berge: '#2e200c', bergSchnee: '#ffd24a', huegel: '#1e1406',
       erde: '#5a4020', erdeD: '#3a2a14', stein: '#7a5a2a', schnee: '#ffe08a', schneeS: '#d8a83a', gras: '#ffd24a',
       mond: true, aurora: false, flocke: '#ffd24a', flockeHoch: false,
     },
     platin: {
+      mitte: 'kristall',
       himmel: ['#041414', '#0c3232', '#18524c'], berge: '#082422', bergSchnee: '#4ad8c4', huegel: '#051414',
       erde: '#2a3a3a', erdeD: '#1a2a2a', stein: '#3a5a5a', schnee: '#d8fff8', schneeS: '#8ad8cc', gras: '#4ad8c4',
       mond: true, aurora: true, flocke: '#c8fff4', flockeHoch: false,
     },
     diamant: {
+      kulisse: 'stadion',
       himmel: ['#04081a', '#0e1a44', '#26367a'], berge: '#0a1230', bergSchnee: '#8ac4ff', huegel: '#060a1a',
       erde: '#2a2a4a', erdeD: '#1a1a34', stein: '#4a4a7a', schnee: '#e8f4ff', schneeS: '#9ac4ff', gras: '#8ac4ff',
       mond: true, aurora: true, flocke: '#cfe8ff', flockeHoch: false,
@@ -198,11 +205,16 @@ const Welt = (() => {
       mond: true, aurora: false, flocke: '#ffe68a', flockeHoch: true,
     },
     grube: {
+      kulisse: 'hoehle', vorne: 'nebel',
       himmel: ['#12060f', '#2e0c26', '#541a3a'], berge: '#2c1028', bergSchnee: '#5a2448', huegel: '#1c0a18',
       erde: '#3a2436', erdeD: '#2a1828', stein: '#4e2e48', schnee: '#dccbee', schneeS: '#9a84b8', gras: '#7a2a4a',
       mond: false, aurora: false, flocke: '#ff9a4a', flockeHoch: true,
     },
   };
+  // Kapitel 1: gleiche Farben wie 'nacht', aber jede Lane mit eigenem Hintergrund (engine/kulisse2.js)
+  THEMEN.dorf = Object.assign({}, THEMEN.nacht, { mitte: 'dorf', vorne: 'zweige' });
+  THEMEN.front = Object.assign({}, THEMEN.nacht, { mitte: 'front', himmel: ['#0c0a28', '#33204e', '#6a3a62'] });
+  THEMEN.fluss = Object.assign({}, THEMEN.nacht, { mitte: 'fluss', himmel: ['#0a0c2c', '#1c2a5a', '#35508a'] });
   const thema = () => THEMEN[(def && def.thema) || 'nacht'] || THEMEN.nacht;
 
   function kachelnRendern() {
@@ -434,7 +446,7 @@ const Welt = (() => {
     const fallV = s.vy, warOben = !s.amBoden;
     bewegen(dt); Kraefte.danach();
     s.landT = Math.max(0, (s.landT || 0) - dt);
-    if (thema().lebendig) {   // Staub beim Landen und beim Laufen
+    if (thema().lebendig !== false) {   // Staub beim Landen und beim Laufen
       if (warOben && s.amBoden && fallV > 160) { s.landT = 0.1; effekt('staub', s.x, s.y); }
       s.staubT = (s.staubT || 0) - dt;
       if (s.amBoden && Math.abs(s.vx) > 70 && s.staubT <= 0) { s.staubT = 0.28; effekt('schritt', s.x - s.blick * 5, s.y); }
@@ -452,6 +464,11 @@ const Welt = (() => {
       if (Spiel.hatLP()) Spiel.lpAendern(DATA.ranked.lpTod);
       UI.toast(Spiel.text(DATA.texte.tode));
     }
+
+    // Im Busch: halb unsichtbar, nach kurzer Zeit ein Spruch
+    const drin = objekte.some(e => e.vorn && e.art === 'busch' && Math.abs(e.px - s.x) < 19 && Math.abs(e.py - s.y) < 14);
+    s.buschT = drin ? (s.imBusch ? s.buschT + dt : 0) : 0; s.imBusch = drin;
+    if (drin && s.buschT > 1.4 && s.buschT - dt <= 1.4 && !blockiert && !UI.hatBlase(s)) UI.blase(s, DATA.texte.busch, 2.6);
 
     // Idle-Sprüche / Einschlafen
     const fig = Spiel.figurDef();
@@ -970,12 +987,14 @@ const Welt = (() => {
       malFigur(g, frames, s.x, s.y - 9, s.blick, s.amBoden ? 'idle' : 'sprung');
       return;
     }
-    if (thema().lebendig) {
+    if (thema().lebendig !== false) {
       const laeuft = s.amBoden && Math.abs(s.vx) > 12;
       if (laeuft) frame = ['lauf1', 'idle', 'lauf2', 'idle'][Math.floor(s.animT * 13) % 4];
       const hoehe = s.landT > 0 ? -3 : !s.amBoden && s.vy < -140 ? 2 : 0;
       const atem = laeuft ? (frame === 'idle' ? -1 : 0) : s.amBoden && Math.sin(zeit * 2.6) > 0.3 ? 1 : 0;
-      return malFigurLebendig(g, frames, s.x, s.y, s.blick, frame, { atem, hoehe });
+      if (s.imBusch) g.globalAlpha = 0.5;
+      malFigurLebendig(g, frames, s.x, s.y, s.blick, frame, { atem, hoehe }); g.globalAlpha = 1;
+      return;
     }
     malFigur(g, frames, s.x, s.y, s.blick, frame);
   }
@@ -994,7 +1013,7 @@ const Welt = (() => {
     }
     const blink = ((zeit + e.phase) % 3.7) < 0.13;
     const bob = d.vorlage === 'minion' ? Math.round(Math.sin(zeit * 3 + e.phase)) : 0;
-    if (thema().lebendig) {   // atmen; beim Reden wippen und kurz hüpfen
+    if (thema().lebendig !== false) {   // atmen; beim Reden wippen und kurz hüpfen
       const redet = UI.hatBlase(e), h = redet ? Math.max(0, Math.sin(zeit * 9 + e.phase)) * 2 : 0;
       malFigurLebendig(g, frames, e.px, e.py + bob - Math.round(h), e.blickJetzt, blink ? 'blink' : 'idle', { atem: !redet && Math.sin(zeit * 2.2 + e.phase) > 0.2 ? 1 : 0 });
     } else malFigur(g, frames, e.px, e.py + bob, e.blickJetzt, blink ? 'blink' : 'idle');
@@ -1553,6 +1572,7 @@ const Welt = (() => {
         else if (e.art === 'emolgo') malEmolgo(g, e.px, e.py, Spiel.flag('emolgo_weg'));
         else if (e.art === 'haus') malHaus(g, e.px, e.py);
         else if (e.art === 'truhe') malTruhe(g, e.px, e.py);
+        else if (e.unsichtbar) break;   // nur eine Stelle zum Benutzen, die Zeichnung kommt von anderer Deko
         else if (window.DekoExtra && DekoExtra[e.art]) DekoExtra[e.art](g, e.px, e.py, e);   // Deko aus anderen Modulen
         break;
       case 'schild':
@@ -1592,10 +1612,11 @@ const Welt = (() => {
     const reihenfolge = ['deko', 'aktion', 'schild', 'turm', 'taste', 'schloss', 'tor', 'rezept', 'camp', 'item', 'kristall', 'boss', 'npc', 'hund'];
     for (const typ of reihenfolge)
       for (const e of objekte)
-        if (e.typ === typ && sichtbar(e) && e.px > kam - 80 && e.px < kam + VW + 80) malObjekt(g, e);
+        if (e.typ === typ && !e.vorn && sichtbar(e) && e.px > kam - 80 && e.px < kam + VW + 80) malObjekt(g, e);
     g.drawImage(kachelBild, 0, 0);
     for (const e of objekte) if (e.typ === 'swirlies') malSwirlies(g, e);
     malSpieler(g);
+    for (const e of objekte) if (e.vorn && sichtbar(e) && e.px > kam - 80 && e.px < kam + VW + 80) malObjekt(g, e);   // Büsche liegen vor der Figur
     g.restore();
     malFlocken(g, kam);
     if (thema().vorne && window.Kulisse) Kulisse.vorne[thema().vorne](g, kam, zeit);
