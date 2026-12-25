@@ -10,6 +10,7 @@ const Dialog = {
   aktiv: false, d: null, label: 'start', i: 0, cur: null, opts: {},
 
   start(id, opts = {}) {
+    if (Spiel.arcade && Arcade.dialog(id, opts)) return;   // in der Arcade wird nicht geredet
     const d = DATA.dialoge[id];
     if (!d) { console.warn('Dialog fehlt:', id); return; }
     this.starteDaten(d, opts);
@@ -97,7 +98,7 @@ const UI = (() => {
 
   const blasen = [], toasts = [];
   let overlay = null, overlaySel = 0;
-  let titelSel = 0, auswahlSel = 0, tippIdx = 0, tippT = 0;
+  let auswahlSel = 0;
   let gebietsTitel = null;
   let wackelT = 0, wackelStaerke = 0;
 
@@ -216,8 +217,8 @@ const UI = (() => {
       M.fillStyle = 'rgba(255,255,255,.2)'; M.fillRect(X(330), Y(13), 48 * S, 2 * S);
       M.fillStyle = GOLD; M.fillRect(X(330), Y(13), 48 * S * (1 - s.cd / s.cdMax), 2 * S);
     }
-    text('I Inventar · J Quests · M Ton · Esc Menü', 378, 199, 5, 'rgba(255,255,255,.45)', 'right', false);
-    if (Spiel.hatLP()) malRang();
+    text(Spiel.arcade ? 'M Ton · Esc Pause' : 'I Inventar · J Quests · M Ton · Esc Menü', 378, 199, 5, 'rgba(255,255,255,.45)', 'right', false);
+    if (Spiel.hatLP() && !Spiel.arcade) malRang();
 
     // Labels über Objekten (z. B. SHOP)
     for (const e of Welt.objekte) {
@@ -436,7 +437,7 @@ const UI = (() => {
         const o = opt[overlaySel];
         if (o === 'Weiter') overlay = null;
         else if (o === '/ff') { Spiel.zaehle('ffVersuche'); toast(Spiel.text(DATA.texte.ffVote)); overlay = null; }
-        else if (o === 'Speichern & zum Titel') { Spiel.speichern(); overlay = null; Spiel.szene = 'titel'; titelSel = 0; }
+        else if (o === 'Speichern & zum Titel') { Spiel.speichern(); overlay = null; Spiel.szene = 'titel'; }
       }
     }
   }
@@ -531,68 +532,18 @@ const UI = (() => {
     text(wert === 0 ? 'aus' : String(wert), bx + breiteBalken + 12, y, sz * 0.75, aktiv ? GOLD : farbe);
   }
 
-  // ---------------- Titelbildschirm ----------------
-  function titelOptionen() {
-    const k = Spiel.kapitelDef();
-    const start = !k.bereit ? [] : Spiel.hatSpielstand() ? ['Weiter spielen', 'Neues Spiel'] : ['Neues Spiel'];
-    return ['Kapitel'].concat(start, REGLER);
-  }
-  function kapitelWechseln(d) {
-    const ks = DATA.kapitel;
-    const i = (ks.findIndex(k => k.id === Spiel.kapitel) + d + ks.length) % ks.length;
-    Spiel.kapitel = ks[i].id;
-    Sound.sfx('klick');
-  }
-  function titelUpdate(dt) {
-    const opt = titelOptionen();
-    if (titelSel >= opt.length) titelSel = 0;
-    if (opt[titelSel] === 'Kapitel' && (Input.pressed('left') || Input.pressed('right'))) {
-      kapitelWechseln(Input.pressed('right') ? 1 : -1);
-    } else {
-      titelSel = menuNav(opt, titelSel);
-    }
-    if (Input.pressed('act')) {
-      const k = Spiel.kapitelDef();
-      if (opt[titelSel] === 'Kapitel') {
-        if (k.bereit) titelSel = 1; else Sound.sfx('daneben');
-      }
-      else if (opt[titelSel] === 'Weiter spielen') Spiel.weiterSpielen();
-      else if (opt[titelSel] === 'Neues Spiel') { Spiel.szene = 'auswahl'; auswahlSel = 0; }
-    }
-    tippT += dt;
-    if (tippT > 5) { tippT = 0; tippIdx = (tippIdx + 1) % DATA.texte.tipps.length; }
-  }
-  function malTitel() {
-    const t = performance.now() / 1000;
-    const wob = Math.sin(t * 2) * 2;
-    text(DATA.texte.titel, 192, 34 + wob, 26, GOLD, 'center');
-    const k = Spiel.kapitelDef();
-    text(k.untertitel, 192, 64, 9, '#ffffff', 'center');
-    const opt = titelOptionen();
-    opt.forEach((o, i) => {
-      const y = 84 + i * 12.5;
-      if (o !== 'Kapitel') return malMenuZeile(o, i === titelSel, 192, y, 7.5, '#d8d0f0');
-      const a = i === titelSel;
-      const name = k.titel + (k.bereit ? '' : '  (kommt bald)');
-      text((a ? '◂  ' : '') + name + (a ? '  ▸' : ''), 192, y, 7.5, !k.bereit ? '#ff9ad0' : a ? GOLD : '#b8e0ff', 'center');
-    });
-    text('E / Enter: Start  ·  A/D Lautstärke  ·  M: Ton ' + (Sound.an ? 'aus' : 'an'), 192, 146, 5.5, 'rgba(255,255,255,.6)', 'center');
-    text(DATA.texte.tipps[tippIdx], 192, 160, 6, '#b8e0ff', 'center');
-    text(DATA.texte.hinweis, 192, 198, 4.8, 'rgba(255,255,255,.4)', 'center', false);
-  }
-
   // ---------------- Figurenwahl ----------------
   function auswahlUpdate() {
     const ids = Object.keys(DATA.figuren);
     if (Input.pressed('left')) auswahlSel = (auswahlSel + ids.length - 1) % ids.length;
     if (Input.pressed('right')) auswahlSel = (auswahlSel + 1) % ids.length;
-    if (Input.pressed('pause')) Spiel.szene = 'titel';
-    if (Input.pressed('act')) Spiel.neuesSpiel(ids[auswahlSel]);
+    if (Input.pressed('pause')) { Spiel.szene = 'titel'; Titel.zurueck(); }
+    if (Input.pressed('act')) { if (Titel.modus) Arcade.start(Titel.modus, ids[auswahlSel]); else Spiel.neuesSpiel(ids[auswahlSel]); }
   }
   function malAuswahl() {
     const ids = Object.keys(DATA.figuren);
     const t = performance.now() / 1000;
-    text('WÄHLE DEINE FIGUR', 192, 10, 11, GOLD, 'center');
+    text(Titel.modus ? DATA.arcade.modi[Titel.modus].name.toUpperCase() + ': WER TRITT AN?' : 'WÄHLE DEINE FIGUR', 192, 10, 11, GOLD, 'center');
     const bw = 86, gap = 6, start = 192 - (ids.length * bw + (ids.length - 1) * gap) / 2;
     ids.forEach((id, i) => {
       const f = DATA.figuren[id], a = i === auswahlSel;
@@ -609,6 +560,7 @@ const UI = (() => {
       text('[Q] ' + kr.name, x + bw / 2, y + 126, 5, a ? GOLD : '#9a8aba', 'center', false);
       umbrechen(kr.info, bw - 8, 4.4).slice(0, 3).forEach((z, k) => text(z, x + bw / 2, y + 133 + k * 5.4, 4.4, a ? '#ffe8a8' : '#8a7aa8', 'center', false));
     });
+    if (!Titel.modus && Spiel.hatSpielstand()) text('Achtung: Ein neues Spiel überschreibt deinen Spielstand in diesem Kapitel.', 192, 185, 5.5, '#ff9a9a', 'center');
     text('A/D wählen · E bestätigen · Esc zurück', 192, 194, 5.5, 'rgba(255,255,255,.6)', 'center');
   }
 
@@ -633,7 +585,7 @@ const UI = (() => {
     M.fillStyle = 'rgba(255,255,255,.15)'; M.fillRect(X(118), Y(13), 148 * S, 4 * S);
     M.fillStyle = istFelix ? '#a050e0' : '#e03a4a'; M.fillRect(X(118), Y(13), 148 * S * Math.max(0, B.bossHP) / 100, 4 * S);
     const P = B.cfg.phasen || [];
-    const ph = B.phase === 'fuesse' ? P[0] + '  ' + Math.max(0, Math.ceil(B.cfg.fuesse.dauer - B.t)) + 's'
+    const ph = !B.cfg.phasen && !B.cfg.phasenText ? '' : B.phase === 'fuesse' ? P[0] + '  ' + Math.max(0, Math.ceil(B.cfg.fuesse.dauer - B.t)) + 's'
       : B.phase === 'smite' ? P[1] + '  ' + B.smite.runde + '/' + B.cfg.smite.treffer
       : B.phase === 'ff' ? (P[2] || '')
       : (B.cfg.phasenText && B.cfg.phasenText[B.phase]) ? B.cfg.phasenText[B.phase] + '  ' + eloFortschritt(B)
@@ -678,7 +630,7 @@ const UI = (() => {
   function endeUpdate() {
     if (!Input.pressed('act')) return;
     if (endeSeite === 'gruss') { endeSeite = 'lobby'; Sound.sfx('klick'); return; }
-    Spiel.szene = 'titel'; titelSel = 0;
+    Spiel.szene = 'titel';
   }
   function malGruss() {
     const t = performance.now() / 1000;
@@ -761,9 +713,9 @@ const UI = (() => {
 
   // ---------------- Alles zeichnen ----------------
   function mal(szene) {
-    if (szene === 'titel') return malTitel();
+    if (szene === 'titel') { Titel.mal(); return malToasts(); }
     if (szene === 'auswahl') return malAuswahl();
-    if (szene === 'ende') return malEnde();
+    if (szene === 'ende') { malEnde(); return malToasts(); }
     if (szene === 'schnee') { Schneeball.mal(); return malToasts(); }
     malBlasen();
     if (!overlay && !Dialog.cur && !Spiel.zr) { malHUD(); malBossUI(); }
@@ -783,7 +735,7 @@ const UI = (() => {
     oeffne, oeffneSchloss, overlayUpdate, registriere, schliessen,
     // Zeichen-Helfer für Mini-Spiele in eigenen Dateien
     h: { text: (...a) => text(...a), panel: (...a) => panel(...a), bild: (...a) => bild(...a), umbrechen: (...a) => umbrechen(...a),
-      breite: (...a) => breite(...a), X: v => X(v), Y: v => Y(v), get S() { return S; }, get M() { return M; }, GOLD }, titelUpdate, auswahlUpdate, endeUpdate, endeStart,
+      breite: (...a) => breite(...a), X: v => X(v), Y: v => Y(v), get S() { return S; }, get M() { return M; }, GOLD }, auswahlStart: () => { auswahlSel = 0; }, auswahlUpdate, endeUpdate, endeStart,
     get overlay() { return overlay; },
   };
 })();

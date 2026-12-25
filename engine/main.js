@@ -17,6 +17,7 @@ const Spiel = {
   stats: {},
   fade: null,
   jukebox: null,           // gewähltes Lied in der Taverne
+  arcade: null,            // läuft gerade ein Arcade-Modus? (engine/arcade.js)
 
   // ---------------- Spielstart ----------------
   kapitelDef(id = this.kapitel) { return DATA.kapitel.find(k => k.id === id) || DATA.kapitel[0]; },
@@ -24,12 +25,14 @@ const Spiel = {
   speicherKey(id = this.kapitel) { return id === 'k1' ? this.SPEICHER_KEY : this.SPEICHER_KEY + '_' + id; },
 
   neuesSpiel(figur) {
+    this.arcade = null;
     Object.assign(this, { figur, flags: {}, inv: [], quests: {}, questReihenfolge: [], stats: { spielzeit: 0 }, lp: 0, liga: 0 });
     this.szene = 'spiel';
     const st = this.kapitelDef().start;
     this.wechsleGebiet(st.gebiet, st.spawn, true);
   },
   weiterSpielen() {
+    this.arcade = null;
     if (!this.ladeSpielstand()) return this.neuesSpiel('david');
     this.szene = 'spiel';
     this.wechsleGebiet(this.gebietId, this.spawn, true);
@@ -37,7 +40,7 @@ const Spiel = {
 
   // ---------------- Speichern / Laden (localStorage) ----------------
   speichern() {
-    if (!this.figur || this.szene === 'titel') return;
+    if (!this.figur || this.szene === 'titel' || this.arcade) return;   // Arcade rührt keine Spielstände an
     const daten = {
       figur: this.figur, gebietId: this.gebietId, spawn: this.spawn, flags: this.flags,
       inv: this.inv, quests: this.quests, questReihenfolge: this.questReihenfolge, stats: this.stats,
@@ -120,7 +123,7 @@ const Spiel = {
     const i = this.inv.indexOf(id);
     if (i >= 0) this.inv.splice(i, 1);
   },
-  zaehle(name) { this.stats[name] = (this.stats[name] || 0) + 1; },
+  zaehle(name) { this.stats[name] = (this.stats[name] || 0) + 1; if (name === 'ffVersuche' && this.stats[name] >= 5) Rekorde.erfolg('ff'); },
 
   // ---------------- Ranked (Kapitel mit lp: true) ----------------
   hatLP() { return !!this.kapitelDef().lp && !!DATA.ranked; },
@@ -241,10 +244,13 @@ const Spiel = {
   // Spezialaktionen aus Dialogen: { aktion: 'name' }
   hook(name, st = {}) {
     const HOOKS = {
-      ende: () => { Dialog.aktiv = false; Dialog.cur = null; BossKampf.reset(); this.speichern(); this.szene = 'ende'; UI.endeStart(); },
-      bosskampf: () => BossKampf.start(st.boss),   // { aktion: 'bosskampf', boss: 'eloboss' }
+      ende: () => { Dialog.aktiv = false; Dialog.cur = null; BossKampf.reset(); this.speichern(); this.szene = 'ende'; UI.endeStart(); Rekorde.melde('kapitel', { id: this.kapitel, figur: this.figur }); },
+      bosskampf: () => {   // { aktion: 'bosskampf', boss: 'eloboss' }
+        const e = DATA.arcade.rush.find(q => q.boss === (st.boss || 'boss')), boss = Welt.objekte.find(o => o.typ === 'boss');
+        Regie.intro(Object.assign({}, e.intro, { titel: 'Bosskampf', bild: boss && Welt.objektBild(boss, 104, 100), danach: () => BossKampf.start(st.boss) }));
+      },
       bossSieg: () => BossKampf.sieg(),
-      felixKampf: () => BossKampf.starteFelix(),
+      felixKampf: () => Regie.intro(Object.assign({}, DATA.arcade.rush.find(q => q.felix).intro, { titel: 'Geheimer Endboss', danach: () => BossKampf.starteFelix() })),
       zeitreise: () => this.zeitreise(st.zu, st.spawn),
       // Klötzchenwelt
       werkbank: () => {
@@ -330,9 +336,9 @@ const Spiel = {
     musikWaehlen();
     if (Spiel.fade && Spiel.szene !== 'spiel') Spiel.fade = null;   // Überblendung nur im Spiel
     switch (Spiel.szene) {
-      case 'titel': UI.titelUpdate(dt); break;
+      case 'titel': Titel.update(dt); break;
       case 'auswahl': UI.auswahlUpdate(dt); break;
-      case 'ende': UI.endeUpdate(dt); break;
+      case 'ende': UI.update(dt); UI.endeUpdate(dt); break;
       case 'schnee': Schneeball.update(dt); break;
       case 'spiel':
         Spiel.stats.spielzeit = (Spiel.stats.spielzeit || 0) + dt;
@@ -342,9 +348,9 @@ const Spiel = {
         if (Spiel.fade) { Spiel.updateFade(dt); Welt.update(dt, true); break; }
         if (UI.overlay) { UI.overlayUpdate(dt); break; }
         if (Dialog.aktiv) { Dialog.update(dt); Welt.update(dt, true); Bloecke.update(dt, true); Eskorte.update(dt, true); Sturm.update(dt, true); Finale.update(dt, true); break; }
-        if (Input.pressed('pause')) { UI.oeffne('pause'); break; }
-        if (Input.pressed('inv')) { UI.oeffne('inventar'); break; }
-        if (Input.pressed('log')) { UI.oeffne('questlog'); break; }
+        if (Input.pressed('pause')) { UI.oeffne(Spiel.arcade ? 'arcade_pause' : 'pause'); break; }
+        if (Input.pressed('inv') && !Spiel.arcade) { UI.oeffne('inventar'); break; }
+        if (Input.pressed('log') && !Spiel.arcade) { UI.oeffne('questlog'); break; }
         Welt.update(dt, BossKampf.sperrtSpieler());
         BossKampf.update(dt);
         Bloecke.update(dt, false);
@@ -352,6 +358,7 @@ const Spiel = {
         Kulisse.update(dt);
         Sturm.update(dt, false);
         Finale.update(dt, false);
+        Arcade.update(dt);
         break;
     }
   }
@@ -407,7 +414,7 @@ const Spiel = {
     G.imageSmoothingEnabled = false;
     if (Spiel.szene === 'spiel' || Spiel.szene === 'ende') { Welt.mal(G); BossKampf.malWelt(G, Welt.kamX); Bloecke.malWelt(G); Eskorte.malWelt(G); Sturm.malWelt(G); Finale.malWelt(G); Kraefte.malWelt(G); Kobold.malWelt(G); Leinwand.malWelt(G); Welt.malEffekte(G); Regie.malWelt(G); }
     else if (Spiel.szene === 'schnee') Schneeball.malWelt(G);
-    else Welt.malKulisse(G, zeit);
+    else Titel.malWelt(G);
     if (Spiel.zr) malZeitstrudel(Spiel.zr);
 
     M.fillStyle = '#05030a';
@@ -422,7 +429,7 @@ const Spiel = {
     Eskorte.malHUD();
     Sturm.malHUD();
     Finale.malHUD();
-    if (Spiel.szene === 'spiel') Regie.mal();
+    if (Spiel.szene === 'spiel') { Arcade.malHUD(); Regie.mal(); }
 
     if (Spiel.fade) {
       M.fillStyle = `rgba(5,3,10,${Math.min(1, Spiel.fade.t / 0.35)})`;
@@ -433,16 +440,17 @@ const Spiel = {
   function schleife(jetzt) {
     const dt = Math.min(1 / 30, (jetzt - letzte) / 1000);
     letzte = jetzt;
-    zeit += dt;
+    zeit += dt; Titel.zeitVor(dt);
     // Ein Fehler in einem Frame darf nie das ganze Spiel einfrieren: melden und weiterlaufen
     try { Input.update(); update(dt); render(); }
     catch (e) { console.error('Fehler im Frame:', e); if (!schleife.gemeldet) { schleife.gemeldet = true; UI.toast('Interner Fehler – Spiel läuft weiter. (F12 → Konsole)', '#ff9a9a'); } }
     requestAnimationFrame(schleife);
   }
-  requestAnimationFrame(schleife);
-
   // Für Debugging in der Browser-Konsole: Spiel, Welt, DATA
   window.Spiel = Spiel;
+  Titel.init();
+  requestAnimationFrame(schleife);
+
   // Für Tests: n Frames ohne Bildschirm weiterschalten
   window.Takt = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { Input.update(); update(dt); } render(); };
 })();

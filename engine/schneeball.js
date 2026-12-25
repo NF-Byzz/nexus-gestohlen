@@ -378,6 +378,7 @@ const Schneeball = (() => {
     if (K.meldung && (K.meldung.t -= dt) <= 0) K.meldung = null;
     if (phase === 'start') { if (Math.floor(t) !== Math.floor(t - dt) && t < 3.2) Sound.sfx('klick'); if (t > (K.leiter ? 3.6 : 2.4)) { phase = 'kampf'; t = 0; Sound.sfx('fertig'); } return; }
     if (phase === 'runde') { if (t > 1 && irgendwer() || t > 6) weiter(); return; }
+    if (phase === 'ende' && K.leiter && Input.pressed('ability')) return Arcade.teilen('leiter', K.leiter.punkte, K.figur);
     if (phase === 'ende') { if (t > 1.2 && irgendwer()) { Sound.sfx('klick'); lobby(); } return; }
     if (K.stopp > 0) { K.stopp -= dt; return; }
     const z = K.sieger ? dt * 0.35 : dt;   // Zeitlupe beim letzten Treffer
@@ -527,7 +528,9 @@ const Schneeball = (() => {
     if (l) {
       h.text(l.fertig ? 'LEITER BEZWUNGEN!' : 'AUSGEKNOCKT', 192, 34, 18, l.fertig ? G : '#ff8a8a', 'center'); h.text(l.fertig ? 'Felix schreibt „?“ und verlässt das Spiel.' : def(K.gegner.gegner[0]).name + ': „' + rnd2(D().figuren[K.gegner.gegner[0]].ko) + '“', 192, 58, 7, '#ffffff', 'center');
       kopf(K.figur, 164, 76, 3); h.text(l.punkte + ' Punkte', 192, 122, 13, '#ffffff', 'center'); h.text('Stufe ' + l.nr + ' von ' + D().leiter.length + ' · ' + zeitText(l.zeit), 192, 139, 7, '#b8e0ff', 'center'); if (l.rekord) h.text('NEUER BESTWERT!', 192, 152, 9, Math.floor(t * 4) % 2 ? G : '#ffffff', 'center');
-      return h.text('E / A: zurück zur Lobby', 192, 188, 6, 'rgba(255,255,255,.7)', 'center');
+      const z = Arcade.ziel; if (z && z.modus === 'leiter') h.text((l.punkte > z.wert ? 'HERAUSFORDERUNG GESCHLAGEN! Vorgelegt waren ' : 'Vorgelegt waren ') + Arcade.format('leiter', z.wert), 192, 166, 6.5, l.punkte > z.wert ? '#9aff9a' : '#ff9a9a', 'center');
+      h.text('Q / Y: Ergebnis als Herausforderung kopieren', 192, 179, 6, G, 'center');
+      return h.text('E / A: zurück zur Lobby', 192, 189, 6, 'rgba(255,255,255,.7)', 'center');
     }
     h.text((K.gewinner.length > 1 ? 'TEAM ' : '') + K.gewinner.map(k => k.name.toUpperCase()).join(' & ') + ' GEWINNT!', 192, 32 + Math.sin(t * 3), 15, G, 'center');
     const reihe = K.leute.slice().sort((a, b) => b.punkte - a.punkte || b.stat.ko - a.stat.ko);
@@ -537,6 +540,6 @@ const Schneeball = (() => {
   }
   const rnd2 = a => a[K.runde % a.length], zeitText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
-  return { start, update, malWelt, mal, musik, get zustand() { return { phase, L, K, t }; } };
+  return { start, leiterWahl: () => { L.modus = 2; L.spieler.length = 1; if (L.spieler[0].geraet === 'wasd') L.spieler[0].geraet = 'tasten'; L.sel = 2; }, update, malWelt, mal, musik, get zustand() { return { phase, L, K, t }; } };
 })();
 window.Schneeball = Schneeball;

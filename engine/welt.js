@@ -467,7 +467,7 @@ const Welt = (() => {
 
     // Im Busch: halb unsichtbar, nach kurzer Zeit ein Spruch
     const drin = objekte.some(e => e.vorn && e.art === 'busch' && Math.abs(e.px - s.x) < 19 && Math.abs(e.py - s.y) < 14);
-    s.buschT = drin ? (s.imBusch ? s.buschT + dt : 0) : 0; s.imBusch = drin;
+    s.buschT = drin ? (s.imBusch ? s.buschT + dt : 0) : 0; s.imBusch = drin; if (s.buschT > 10) Rekorde.erfolg('busch');
     if (drin && s.buschT > 1.4 && s.buschT - dt <= 1.4 && !blockiert && !UI.hatBlase(s)) UI.blase(s, DATA.texte.busch, 2.6);
 
     // Idle-Sprüche / Einschlafen
@@ -1610,9 +1610,11 @@ const Welt = (() => {
     g.translate(-kam, 0);
     // Hintergrund-Objekte zuerst, Figuren danach
     const reihenfolge = ['deko', 'aktion', 'schild', 'turm', 'taste', 'schloss', 'tor', 'rezept', 'camp', 'item', 'kristall', 'boss', 'npc', 'hund'];
-    for (const typ of reihenfolge)
+    for (const typ of reihenfolge) {
+      if (typ === 'boss' && BossKampf.aktiv) { g.fillStyle = 'rgba(8,4,18,.55)'; g.fillRect(kam, 0, VW, VH); }   // im Bosskampf Kulisse abdunkeln: Angriffe müssen gut sichtbar sein
       for (const e of objekte)
         if (e.typ === typ && !e.vorn && sichtbar(e) && e.px > kam - 80 && e.px < kam + VW + 80) malObjekt(g, e);
+    }
     g.drawImage(kachelBild, 0, 0);
     for (const e of objekte) if (e.typ === 'swirlies') malSwirlies(g, e);
     malSpieler(g);
@@ -1727,6 +1729,9 @@ const Welt = (() => {
     const th = thema(); for (const f of flocken) f.y = ((f.y + (th.flockeHoch ? -f.v * 0.6 : f.v) * dt) % VH + VH) % VH;
     malFlocken(g, kam); if (th.vorne && window.Kulisse) Kulisse.vorne[th.vorne](g, kam, t);
   });
+  function objektBild(e, w, h) {   // Schnappschuss eines Objekts, z. B. für die Boss-Vorstellung
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.translate(w / 2 - Math.round(e.px), h - 3 - Math.round(e.py)); malObjekt(g, Object.assign({}, e, { blickJetzt: -1 })); return c;
+  }
   function arenaBild(name, zeilen) {   // Kachelbild für eine feste Karte
     const alt = { karte, B, H, kachelBild };
     H = zeilen.length; B = Math.max(...zeilen.map(z => z.length)); karte = zeilen.map(z => z.padEnd(B, '.'));
@@ -1760,7 +1765,7 @@ const Welt = (() => {
   }
 
   return {
-    laden, update, mal, malKulisse, malThema, malThemaVorne, arenaBild, malFigurLebendig, malTanne, bildschirmPos, sichtbar, interagieren, effekt, effektBei, malEffekte,
+    laden, update, mal, malKulisse, malThema, malThemaVorne, arenaBild, objektBild, malFigurLebendig, malTanne, bildschirmPos, sichtbar, interagieren, effekt, effektBei, malEffekte,
     // Label über einem Objekt (null = keins anzeigen)
     label: e => (e.typ === 'camp' && (campGecleart(e) || Spiel.flag((DATA.raetsel[e.raetsel] || {}).flag))) ? null : e.label,
     spieler,

@@ -46,7 +46,8 @@ const Regie = (() => {
   function malBild(id, x, y, b, hoch, spiegeln) {
     const h = UI.h, M = h.M;
     let img, sx = 0, sy = 0, sw, sh;
-    if (Monster.gibt(id)) { img = Monster.bild(id); sw = 24; sh = 20; }
+    if (id instanceof HTMLCanvasElement) { img = id; sw = id.width; sh = id.height; spiegeln = false; }
+    else if (Monster.gibt(id)) { img = Monster.bild(id); sw = 24; sh = 20; }
     else { const def = DATA.figuren[id] || DATA.npcs[id]; if (!def) return; img = Sprites.figur(id, def).idle[spiegeln ? 'l' : 'r']; sy = 1; sw = img.width; sh = Math.min(img.height - 1, 22); }
     const f = Math.min(b / sw, hoch / sh);
     M.imageSmoothingEnabled = false; h.bild(img, sx, sy, sw, sh, x + (b - sw * f) / 2, y + hoch - sh * f, sw * f, sh * f);

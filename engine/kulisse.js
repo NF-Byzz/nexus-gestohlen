@@ -368,7 +368,7 @@ const Kulisse = (() => {
       Spiel.setze('fund_' + id); Spiel.zaehle('easterEggs');
       const n = alle.filter(k => Spiel.flag('fund_' + k)).length;
       UI.toast(`Easter Egg gefunden: ${F.name} (${n}/${alle.length})`, '#ffb4f0');
-      if (n === alle.length) { UI.toast('ALLE EASTER EGGS! Titel: Nudel-Archäologe', '#ffd24a'); Welt.effektBei('spieler', 'konfetti'); Sound.sfx('legendaer'); }
+      if (n === alle.length) { UI.toast('ALLE EASTER EGGS! Titel: Nudel-Archäologe', '#ffd24a'); Welt.effektBei('spieler', 'konfetti'); Sound.sfx('legendaer'); Rekorde.melde('funde', { kapitel: F.kapitel || 'k3' }); }
       Spiel.speichern();
     }
     return F;
