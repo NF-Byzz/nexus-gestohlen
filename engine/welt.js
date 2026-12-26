@@ -61,6 +61,20 @@ const Welt = (() => {
   function torOffen(e) { return Spiel.flag(e.flag); }
 
   // ---------------- Gebiet laden ----------------
+  // Verlorene LP bleiben als roter Kristall im Gebiet liegen. So kann man sich nie endgültig ruinieren.
+  // Gemerkt in Spiel.stats.lpWeg = { gebiet: { lp, x, y } }
+  function lpVerloren(n) {
+    if (n > 0 && !BossKampf.aktiv) {
+      const w = Spiel.stats.lpWeg = Spiel.stats.lpWeg || {}, alt = w[gebietId], s = spieler.sicher, tx = Math.floor(s.x / T), ty = Math.round(s.y / T);
+      const ok = d => { for (let k = 0; k !== d + Math.sign(d); k += Math.sign(d)) { const x = tx + k; if (x < 1 || x >= B - 1 || !istFest(x, ty) || istFest(x, ty - 1) || objekte.some(e => e.typ === 'tor' && e.x === x && !torOffen(e))) return false; } return true; };
+      const d = [4, -4, 3, -3, 2, -2].find(ok) || 0;   // ein paar Schritte entfernt, aber immer zu Fuß erreichbar
+      w[gebietId] = { lp: n + (alt ? alt.lp : 0), x: (tx + d) * T + 8, y: ty * T };
+    }
+    objekte = objekte.filter(e => !e.verloren);
+    const v = (Spiel.stats.lpWeg || {})[gebietId];
+    if (v) objekte.push({ typ: 'kristall', verloren: true, lp: v.lp, px: v.x, py: v.y, x: Math.floor(v.x / T), idx: 'verloren', phase: 0, label: v.lp + ' LP' });
+  }
+
   function laden(id, spawnName) {
     def = DATA.gebiete[id];
     if (!def) { console.error('Gebiet fehlt:', id); return; }
@@ -90,6 +104,7 @@ const Welt = (() => {
       if (e.typ === 'hund') { e.richtung = 1; e.animT = 0; }
       return e;
     });
+    lpVerloren(0);
     const sp = (def.spawns || {})[spawnName] || Object.values(def.spawns || {})[0] || { x: 2 };
     Object.assign(spieler, {
       x: sp.x * T + 8, y: (sp.y != null ? sp.y : bodenZeile(sp.x)) * T,
@@ -678,7 +693,7 @@ const Welt = (() => {
       // LP-Kristall: einsammeln durch Berühren
       if (e.typ === 'kristall' && !blockiert && !Spiel.flag(kristallFlag(e)) &&
           Math.abs(spieler.x - e.px) < 11 && spieler.y > e.py - 30 && spieler.y < e.py + 6) {
-        Spiel.setze(kristallFlag(e));
+        if (e.verloren) { delete Spiel.stats.lpWeg[gebietId]; e.wenn = 'weg'; UI.toast('LP zurückgeholt!', '#9aff9a'); } else Spiel.setze(kristallFlag(e));
         Sound.sfx('item');
         effekt('glanz', e.px, e.py);
         Spiel.lpAendern(e.lp || (DATA.ranked && DATA.ranked.lpKristall) || 10);
@@ -762,7 +777,8 @@ const Welt = (() => {
     g.fillStyle = 'rgba(90,200,255,0.18)'; g.fillRect(e.px - 9, y - 10, 18, 20);
     for (let r = 0; r < 12; r++) {
       const ww = Math.max(1, Math.round(w * (r < 5 ? r / 5 : (12 - r) / 7)));
-      rect(g, e.px - ww, y - 6 + r, ww * 2, 1, r < 4 ? '#c8f0ff' : r < 8 ? '#5ad0ff' : '#2a7ad0');
+      const f = e.verloren ? ['#ffd0c8', '#ff6a5a', '#b02a3a'] : ['#c8f0ff', '#5ad0ff', '#2a7ad0'];
+      rect(g, e.px - ww, y - 6 + r, ww * 2, 1, r < 4 ? f[0] : r < 8 ? f[1] : f[2]);
     }
   }
 
@@ -1765,7 +1781,7 @@ const Welt = (() => {
   }
 
   return {
-    laden, update, mal, malKulisse, malThema, malThemaVorne, arenaBild, objektBild, malFigurLebendig, malTanne, bildschirmPos, sichtbar, interagieren, effekt, effektBei, malEffekte,
+    laden, update, mal, lpVerloren, malKulisse, malThema, malThemaVorne, arenaBild, objektBild, malFigurLebendig, malTanne, bildschirmPos, sichtbar, interagieren, effekt, effektBei, malEffekte,
     // Label über einem Objekt (null = keins anzeigen)
     label: e => (e.typ === 'camp' && (campGecleart(e) || Spiel.flag((DATA.raetsel[e.raetsel] || {}).flag))) ? null : e.label,
     spieler,

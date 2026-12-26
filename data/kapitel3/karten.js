@@ -113,6 +113,7 @@ DATA.duelle = {
   timo: {
     gegnerName: 'Timo', bild: 'timo', leben: 18, startMana: 1, maxMana: 8, musik: 'duell', klug: 0,
     gegnerDeck: ['wisp', 'wisp', 'raider', 'raider', 'timokarte', 'timokarte', 'huhn', 'huhn', 'magma', 'magma', 'hamster', 'coachkarte', 'coachkarte', 'yeti', 'oger'],
+    trost: ['Timo: „Du guckst so traurig. Nimm vier von meinen Herzen. Was sind Herzen?“', 'Timo: „Ich mach diesmal die Augen zu. Das ist fair, oder?“', 'Timo: „Ich hab mein Deck verlegt. Fang ruhig schon an.“'],   // Hilfe nach Niederlagen
     verwirrt: 0.35,   // Chance, dass Timo in einer Aktion nichts tut, sondern etwas fragt
     sprueche: ['„Muss ich jetzt was machen?“', '„Was ist Mana? Ist das wie Manna?“', '„Ich warte, bis du einen Fehler machst. Taktik.“', '„Darf ich eine Karte zurücklegen?“', '„Das Huhn hat fünf Angriff! ... Wann?“'],
     start: 'Timo: „Ich hab ein Deck gebaut! Lauter Karten, die ich nicht verstehe.“',
@@ -123,6 +124,7 @@ DATA.duelle = {
     gegnerName: 'Krippenparian', bild: 'krippenparian', leben: 22, startMana: 2, maxMana: 10, musik: 'duell_ernst', klug: 0.75,
     gegnerDeck: ['knappe', 'chugger', 'nervobot', 'hamster', 'forscher', 'forscher', 'ingenieurin', 'schredder', 'schredder', 'yeti', 'wasser', 'ruelpser', 'kunde', 'sylvanas', 'boom', 'oger'],
     verwirrt: 0,
+    trost: ['Krippenparian: „Der Chat will, dass ich dir helfe. Plus vier Leben. Danke, Chat.“', 'Krippenparian: „Ich hab nicht geschlafen. Das ist deine Chance.“ (Extra-Karte!)', 'Krippenparian: „Ich trink kurz Orangensaft. Mit beiden Händen.“ (Extra-Karten!)'],
     klagen: ['„Natürlich hat er die Karte.“', '„IMMER genau diese eine Karte!“', '„Nie Glück. Nicht einmal.“', '„Chat, seht ihr das? SEHT IHR DAS?“', '*trinkt sehr langsam Orangensaft*'],
     start: 'Krippenparian: „Arena-Deck. 11 Siege. Heute kommt der zwölfte. Der zwölfte kommt nie.“',
     gegnerZug: 'Krippenparian rechnet alle Möglichkeiten durch. Laut.', deinZug: 'Du bist dran.',

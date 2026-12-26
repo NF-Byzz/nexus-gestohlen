@@ -187,7 +187,7 @@ const UI = (() => {
   }
 
   function malToasts() {
-    const ty = Leinwand.flaeche() ? 142 : 80;   // Meldungen nicht hinter die Leinwand malen
+    const ty = Spiel.szene === 'ende' ? 189 - (toasts.length - 1) * 14 : Leinwand.flaeche() ? 142 : 80;   // Meldungen nicht hinter die Leinwand malen
     toasts.forEach((t, i) => {
       M.globalAlpha = Math.min(1, t.t * 2);
       const w = breite(t.text, 6) + 12;
@@ -598,7 +598,7 @@ const UI = (() => {
     text(ph, 192, 23, 5.5, '#ffffff', 'center');
     // Herzen (nur Phase 1)
     if (['fuesse', 'felix', 'zwischen', 'inhibs', 'reflect', 'klettern'].includes(B.phase)) {
-      for (let i = 0; i < B.cfg.herzen; i++) text('♥', 8 + i * 11, 14, 10, i < B.herzen ? '#ff4a6a' : '#4a3a4a');
+      for (let i = 0; i < B.maxHerzen(); i++) text('♥', 8 + i * 11, 14, 10, i < B.herzen ? '#ff4a6a' : '#4a3a4a');
     }
     // Elo-Hell-Wächter: [E]-Hinweis über dem aktuellen Ziel
     const h = B.eloHinweis && B.eloHinweis();

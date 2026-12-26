@@ -136,12 +136,14 @@ const Spiel = {
       UI.toast('+' + d + ' LP', '#7ad8ff');
       if (vorher < R.promoAb && this.lp >= R.promoAb) { UI.toast('PROMO VERFÜGBAR! Zum Promo-Wächter!', '#ffd24a'); Sound.sfx('quest'); }
     } else {
+      Welt.lpVerloren(vorher - this.lp);
       UI.toast((this.lp === 0 && vorher + d < 0) ? d + ' LP (Abstiegsschutz greift)' : d + ' LP', '#ff8a8a');
     }
   },
   aufsteigen() {
     this.liga++;
     this.lp = 0;
+    delete this.stats.lpWeg; Welt.lpVerloren(0);   // neue Liga, alte Verluste vergessen
     Welt.effektBei('spieler', 'goldsaeule');
     Sound.sfx('fertig');
     UI.toast('BEFÖRDERT: ' + this.ligaName() + ' IV!', '#ffd24a');

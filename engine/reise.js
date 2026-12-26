@@ -168,6 +168,6 @@ const Reise = (() => {
     partyCheck: () => { if (['party_raclette', 'party_blei', 'party_prost'].every(n => Spiel.flag(n)) && !Spiel.flag('patch_war')) { Dialog.springe('patch'); } },
     holzFuerPatze: () => { if (Bloecke.anzahl('holzInv') < 1) return Dialog.springe('keinHolz'); Bloecke.aendern('holzInv', -1); Spiel.setze('patze_fenster'); Dialog.springe('fenster'); },
   };
-  return { update, gesamt, maximal, schilde: () => Math.floor(gesamt() / 3), aktion: (n, st) => { if (!AKTIONEN[n]) return false; AKTIONEN[n](st); return true; } };
+  return { get spiele() { return { a, ro, l }; }, update, gesamt, maximal, schilde: () => Math.floor(gesamt() / 3), aktion: (n, st) => { if (!AKTIONEN[n]) return false; AKTIONEN[n](st); return true; } };
 })();
 window.Reise = Reise;

@@ -286,6 +286,9 @@
       if (regel('timo')) { const alle = packbar(); for (const s of [d.ich, d.er]) s.deck = Array.from({ length: 16 }, () => rnd(alle)); }
     }
     for (let i = 0; i < 3; i++) { ziehen(d.ich); ziehen(d.er); } ziehen(d.er);
+    // Pflichtduelle werden nach jeder Niederlage leichter, damit niemand in der Geschichte hängen bleibt
+    d.trost = D.trost ? Math.min(3, (Spiel.stats.duellPech || {})[arg.duell] || 0) : 0;
+    if (d.trost) { d.ich.hp = d.ich.max += d.trost * 4; d.er.hp = d.er.max -= d.trost * 3; for (let i = 1; i < d.trost; i++) ziehen(d.ich); d.log = D.trost[d.trost - 1]; d.logT = 5; }
     zugStart(d.ich);
     if (window.Regie) Regie.intro({ name: d.regel ? d.regel.name : D.gegnerName, titel: d.regel ? 'Kartenchaos! Heutige Regel:' : arg.duell === 'goetter' ? 'Geheimer Boss' : 'Kartenduell', farbe: D.goetter ? '#b83a6a' : '#c8a05a', bild: D.bild, dauer: d.regel ? 3.4 : 2.3, spruch: d.regel && d.regel.text });
   }
@@ -423,6 +426,7 @@
       if (d.endeT > 0.8 && Input.pressed('act')) {
         UI.schliessen();
         const sieg = d.vorbei === 'sieg', dia = sieg ? d.st.sieg : d.st.niederlage;
+        const pech = Spiel.stats.duellPech = Spiel.stats.duellPech || {}; pech[d.st.duell] = sieg ? 0 : (pech[d.st.duell] || 0) + 1;
         if (sieg) { Spiel.setze('duell_' + d.st.duell + '_gewonnen'); Spiel.zaehle('duellSiege'); }
         if (sieg && d.regel) chaosLohn();
         Spiel.speichern(); if (dia) Dialog.start(dia);

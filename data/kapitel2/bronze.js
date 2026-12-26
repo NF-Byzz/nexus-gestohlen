@@ -148,7 +148,7 @@ Object.assign(DATA.dialoge, {
         patze: 'Kann man aus dem Ding all in springen?',
       } },
       { s: 'flexba', t: { default: 'Bitte anschnallen. Und nicht feeden während des Flugs.', david: 'Niedriger als bei deinem Jungle-Pfad. Anschnallen bitte.', patze: 'Nein. Bitte nicht.' } },
-      { s: 'flexba', t: 'Alle LP-Kristalle auf dieser Seite eingesammelt? Zurückfliegen ist nicht drin.', wahl: [
+      { s: 'flexba', t: 'Alle LP-Kristalle auf dieser Seite eingesammelt?', wahl: [
         { t: 'Abflug!', go: 'flug' },
         { t: 'Moment, noch nicht.', go: 'warte' },
       ] },
@@ -162,7 +162,20 @@ Object.assign(DATA.dialoge, {
     ],
     warte: [{ s: 'flexba', t: 'Kein Stress. Ich check solange die Propeller.' }],
     ohneJulia: [{ s: 'flexba', t: 'Ich flieg nur mit Julia. Sie hat versprochen, im Cockpit nicht einzuschlafen. ... Sie schläft gerade, oder?' }],
-    danach: [{ s: 'flexba', t: ['Guter Flug, oder? Landung: 10/10.', 'Wenn Julia einschläft, lande ich einfach. Hab ich geübt.'] }],
+    danach: [
+      { s: 'flexba', t: ['Guter Flug, oder? Landung: 10/10.', 'Wenn Julia einschläft, lande ich einfach. Hab ich geübt.'] },
+      { wennFlag: 'promo_bronze', ende: true },
+      { s: 'flexba', t: 'Noch LP-Kristalle auf der anderen Seite? Ich flieg euch rüber.', wahl: [
+        { t: 'Nein, alles gut.', go: 'bleiben' },
+        { t: 'Einmal zurück, bitte.', go: 'zurueck' },
+      ] },
+    ],
+    bleiben: [{ s: 'flexba', t: 'Gut. Der Tank ist eh fast leer. ... War ein Witz.' }],
+    zurueck: [
+      { s: 'erzaehler', t: 'Der Motor knattert wieder. Diesmal schläft Julia schon vor dem Start.' },
+      { loesche: 'geflogen' },
+      { aktion: 'spawn', spawn: 'vorGraben' },
+    ],
   },
 
   // --- Coach Timo: Promo nach Silber ---
@@ -231,7 +244,7 @@ Object.assign(DATA.gebiete, {
     name: 'Bronze IV – Der Bunker',
     thema: 'bunker',
     beimBetreten: 'k2_bronze_intro',
-    spawns: { links: { x: 3 }, ueberGraben: { x: 44 }, rechts: { x: 61 } },
+    spawns: { links: { x: 3 }, ueberGraben: { x: 44 }, vorGraben: { x: 30 }, rechts: { x: 61 } },
     karte: [
       '',
       '',

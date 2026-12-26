@@ -21,14 +21,17 @@ const BossKampf = {
   get cfg() { return DATA[this.cfgKey] || DATA.boss; },
   start(key) {
     this.cfgKey = key || 'boss';
+    this.pech = 0; this.geschafft = 0;
     this.aktiv = true;
     this.felix = null;
     this.elo = null;
     if (this.cfg.typ === 'elo') return this.eloStart();
     this.starteFuesse();
   },
+  // Wer oft stirbt, bekommt in der Geschichte bis zu zwei Herzen dazu (nicht in der Arcade, da zählt die Zeit)
+  maxHerzen() { return this.cfg.herzen + (Spiel.arcade ? 0 : Math.min(2, Math.floor((this.pech || 0) / 2))); },
   starteFuesse() {
-    Object.assign(this, { phase: 'fuesse', t: 0, herzen: this.cfg.herzen, swirlies: [], geschenke: [], spawnS: 1, spawnG: 1.8, rufT: 2, bossHP: 100 });
+    Object.assign(this, { phase: 'fuesse', t: Spiel.arcade ? 0 : this.geschafft || 0, herzen: this.maxHerzen(), swirlies: [], geschenke: [], spawnS: 1, spawnG: 1.8, rufT: 2, bossHP: 100 });
     Welt.spieler.unverwundbar = 1;
   },
   starteSmite() {
@@ -130,9 +133,12 @@ const BossKampf = {
     Spiel.zaehle('bossTreffer');
     if (this.herzen <= 0) {
       Spiel.zaehle('bossTode');
+      const vorher = this.maxHerzen(); this.pech = (this.pech || 0) + 1;
+      if (this.maxHerzen() > vorher) UI.toast('Marian reicht dir ein Monster White: +1 Herz!', '#ff9ab0');
       Sound.sfx('tod');
       const warFelix = this.phase === 'felix';
       const eloPhase = this.elo ? this.phase : null;
+      if (this.phase === 'fuesse') this.geschafft = this.t / 2;   // die halbe Zeit bleibt stehen
       this.phase = 'zwischen';
       this.swirlies = []; this.geschenke = []; this.sphaeren = [];
       if (eloPhase) { this.eloAufraeumen(); Dialog.start(this.cfg.dialoge.tod, { danach: () => this.eloPhase(eloPhase) }); }
@@ -180,7 +186,7 @@ const BossKampf = {
     const c = DATA.boss.felix;
     this.aktiv = true;
     this.phase = 'felix';
-    this.herzen = this.cfg.herzen;
+    this.herzen = this.maxHerzen();
     this.sphaeren = []; this.swirlies = []; this.geschenke = [];
     this.rufT = 3;
     Spiel.setze('felix_kampf');
@@ -365,7 +371,7 @@ const BossKampf = {
   eloPhase(p) {
     const E = this.elo;
     this.phase = p;
-    this.herzen = this.cfg.herzen;
+    this.herzen = this.maxHerzen();
     Welt.spieler.unverwundbar = 1;
     Object.assign(this, { faeuste: [], wellen: [], briefe: [], faustT: 1.5, welleT: 3, briefT: 1.2 });
     if (p === 'inhibs') this.bossHP = 100;
